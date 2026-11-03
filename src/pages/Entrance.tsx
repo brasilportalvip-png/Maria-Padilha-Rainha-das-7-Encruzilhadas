@@ -1,4 +1,5 @@
 import React from 'react';
+import SpecialTarotPlan from '../components/SpecialTarotPlan';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Sparkles, Shield, MessageCircle } from 'lucide-react';
@@ -96,6 +97,9 @@ export const Entrance: React.FC = () => {
         <p className="mt-5 text-xs font-mono text-[#D4AF37]">
           ✨ Ganhe 07 créditos grátis no cadastro. Cada pergunta ou consulta usa 5 créditos. ✨
         </p>
+
+        {/* Plano Especial: jogo de tarot com profissional */}
+        <div className="mt-10 text-left"><SpecialTarotPlan /></div>
 
         <div id="mp_disclaimer" className="mx-auto mt-7 max-w-lg border-t border-gray-800 pt-4 text-[11px] leading-normal text-gray-500">
           Este ambiente respeita todas as crenças e oferece orientação espiritual

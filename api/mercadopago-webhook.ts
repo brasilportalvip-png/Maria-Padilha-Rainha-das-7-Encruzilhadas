@@ -4,6 +4,7 @@ import { firestore } from '../serverlib/_firebaseAdmin.js';
 import { addPurchaseCredits } from '../serverlib/services/creditService.js';
 import { logger } from '../serverlib/services/logger.js';
 import type { PaymentOrder } from '../src/types/spiritual.js';
+import { settleSpecialOrder } from '../serverlib/services/specialPlanService.js';
 
 function extractPaymentId(req: Request): string | null {
   return (
@@ -141,6 +142,14 @@ export default async function handler(req: Request, res: Response) {
     if (!orderId) {
       logger.error('Mercado Pago reconciliation failed: missing external_reference / orderId', { paymentId });
       return res.status(400).json({ error: 'Identificador do pedido (external_reference) ausente.' });
+    }
+
+    // Plano Especial (tarot): pedido avulso, NÃO credita créditos
+    if (String(orderId).startsWith('esp_')) {
+      const result = await settleSpecialOrder(firestore, String(orderId), String(paymentId), paymentInfo);
+      logger.security('Special plan payment reconciled', { orderId, paymentId, result });
+      if (result === 'order_missing') return res.status(400).json({ error: 'Pedido interno não encontrado no portal.' });
+      return res.status(200).json({ received: true, special: true, credited: false, result });
     }
 
     // 4. Load internal order from Firestore (Reconciliation requirement)

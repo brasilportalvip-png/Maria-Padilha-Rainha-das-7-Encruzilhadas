@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { Coins, ShieldCheck, Check, RefreshCw } from 'lucide-react';
 import { CreditPlan } from '../types/spiritual';
+import SpecialTarotPlan from '../components/SpecialTarotPlan';
 
 function generateClientUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -205,6 +206,9 @@ export const CreditsStore: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Plano Especial: jogo de tarot com profissional (mesmo checkout) */}
+      <SpecialTarotPlan />
 
       <div className="mx-auto flex max-w-2xl items-center gap-3.5 rounded-xl border border-gray-900 bg-gray-950/50 p-4">
         <ShieldCheck className="h-8 w-8 shrink-0 text-green-500" />
