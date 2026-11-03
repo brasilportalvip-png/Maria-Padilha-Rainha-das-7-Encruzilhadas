@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './contexts/AppContext.js';
 import { BackgroundEffects } from './components/BackgroundEffects.js';
 import { Header } from './components/Header.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
+import { SpecialOrderReturn } from './components/SpecialTarotPlan.js';
 
 // Core Pages
 import { Entrance } from './pages/Entrance.js';
@@ -146,6 +147,9 @@ function AppContent() {
           </Routes>
         </Suspense>
       </main>
+
+      {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
+      <SpecialOrderReturn />
 
       {!isChat && (
         <footer className="relative z-20 border-t border-red-950/60 bg-black/90 py-8 px-4 text-center text-xs text-gray-400">
