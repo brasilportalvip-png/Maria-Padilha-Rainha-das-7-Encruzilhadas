@@ -3,6 +3,7 @@ Allow: /
 Allow: /privacidade
 Allow: /termos
 Allow: /excluir-conta
+Allow: /politica-de-privacidade
 Disallow: /admin
 Disallow: /api/
 Disallow: /auth
