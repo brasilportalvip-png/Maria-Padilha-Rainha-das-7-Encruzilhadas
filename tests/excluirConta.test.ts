@@ -19,3 +19,16 @@ describe('página pública de exclusão de conta (/excluir-conta)', () => {
     expect(vercel.rewrites[0]).toEqual({ source: '/excluir-conta', destination: '/excluir-conta.html' });
   });
 });
+
+describe('Política de Privacidade em página simples (/politica-de-privacidade) para o Google Play', () => {
+  it('abre sem depender do app e traz o controlador, os dados, a retenção e o link de exclusão', () => {
+    const html = fs.readFileSync('public/politica-de-privacidade.html', 'utf8');
+    expect(html).toContain('Política de Privacidade');
+    expect(html).toContain('Portal Vip Brasil');
+    expect(html).toContain('Dados Pessoais Coletados');
+    expect(html).toContain('href="/excluir-conta"');
+    const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+    expect(vercel.rewrites[1]).toEqual({ source: '/politica-de-privacidade', destination: '/politica-de-privacidade.html' });
+    expect(vercel.rewrites.at(-1).source).toBe('/((?!api/).*)');
+  });
+});
