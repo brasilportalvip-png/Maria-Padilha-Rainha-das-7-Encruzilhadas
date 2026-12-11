@@ -124,6 +124,7 @@ export const PrivacyPolicy: React.FC = () => {
             <h2 className="font-serif text-base font-bold text-[#D4AF37] mb-2">5. Seus Direitos como Titular (Art. 18 da LGPD)</h2>
             <p className="mb-4">
               Você possui o direito de confirmar a existência de tratamento, acessar seus dados, corrigir dados incompletos ou inexatos, solicitar a portabilidade e requerer a exclusão definitiva de sua conta.
+              {' '}Veja também como <a href="/excluir-conta" className="underline text-[#D4AF37]">excluir sua conta</a>, inclusive sem o aplicativo.
             </p>
 
             {user && (

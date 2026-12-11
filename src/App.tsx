@@ -167,6 +167,7 @@ function AppContent() {
               <Link to="/" className="hover:text-[#D4AF37] transition-colors">Início</Link>
               <Link to="/privacidade" className="hover:text-[#D4AF37] transition-colors">Política de Privacidade (LGPD)</Link>
               <Link to="/termos" className="hover:text-[#D4AF37] transition-colors">Termos de Uso</Link>
+              <a href="/excluir-conta" className="hover:text-[#D4AF37] transition-colors">Excluir conta</a>
               <a href="mailto:brasilportalvip@gmail.com" className="hover:text-[#D4AF37] transition-colors">Contato & Suporte</a>
             </div>
           </div>
