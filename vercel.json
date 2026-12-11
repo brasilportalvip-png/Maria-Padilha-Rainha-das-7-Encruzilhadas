@@ -59,6 +59,10 @@
   ],
   "rewrites": [
     {
+      "source": "/excluir-conta",
+      "destination": "/excluir-conta.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
