@@ -6,7 +6,7 @@ import type { NatalData, OracleRawResult, OracleReadingRecord } from '../src/typ
 import { oracleBookQuestions, requireBookContext, type BookQuestion } from './services/bookContextService.js';
 import { citadosNoLivro, daRainha, receitaPara } from './citados.js';
 import { horaDeAcolher, temaDe } from '../src/data/caminhos.js';
-import { CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, perguntasLivres } from './services/bookSubjects.js';
+import { CHAMADO, coisasDoSonho, CUIDADOS_DO_EBO, ebosDoOdu, orixaCitado, PEDE_ENSINO, PEDE_RECEITA, palavrasDoPedido, perguntasLivres } from './services/bookSubjects.js';
 import { MEJI_DOS_BUZIOS } from './services/bookContextService.js';
 import { IFA_ODUS, ifaOdu } from '../src/oraculos/ifaEngine.js';
 import { escreverLeitura } from './services/geminiService.js';
@@ -139,7 +139,12 @@ export function abrirMesa(mensagem: string, natal: NatalData | null, fuso: strin
     const daVida = !certos.length && !PEDE_RECEITA.test(f) && !PEDE_ENSINO.test(f) && !horaDeAcolher(mensagem);
     // Pediu banho, ebó ou trabalho sem dizer de quem: os dela, no assunto da pessoa, vêm primeiro.
     if (!certos.length && PEDE_RECEITA.test(f) && !orixaCitado(mensagem) && !/\b(exu|odu|cigan[oa]|mulambo|cipriano|preto velho)\b/.test(f) && (['amor', 'dinheiro', 'trabalho', 'protecao'].includes(tema) || /\bcaminhos?\b/.test(f))) certos.push(...receitaPara(tema));
-    return { pecas: [], perguntas: [...certos, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(tema) : [])], regra: SEM_JOGO, ensina: certos.length > 0 && !PEDE_RECEITA.test(f) };
+    // Pediu para aprender um assunto que é título de capítulo: esse capítulo vem do começo.
+    const pedido = palavrasDoPedido(f.replace(CHAMADO, ''));
+    const capitulo: BookQuestion[] = pedido && (PEDE_ENSINO.test(f) || PEDE_RECEITA.test(f)) ? [{ query: pedido, titulo: pedido, take: 5 }] : [];
+    const sonho = coisasDoSonho(mensagem);
+    if (sonho.length) capitulo.unshift({ query: sonho.join(' '), sonho, take: 6 });
+    return { pecas: [], perguntas: [...certos, ...capitulo, ...perguntasLivres(mensagem), ...(daVida ? receitaPara(tema) : [])], regra: SEM_JOGO, ensina: certos.length > 0 && !PEDE_RECEITA.test(f) };
   }
   const tipo = requestedOracle(mensagem);
   const precisaNascimento = ['numerology', 'cabala', 'astrology', 'anjos_72'].includes(tipo);

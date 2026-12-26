@@ -101,6 +101,14 @@ export const CUIDADOS_DO_EBO: BookQuestion = {
   take: 11,
 };
 
+const MIUDEZAS = /^(eu|que|com|meu|minha|meus|minhas|seu|sua|um|uma|uns|umas|o|a|os|as|de|do|da|dos|das|no|na|em|e|estava|tava|estou|era|foi|fui|ia|tinha|muito|muita|muitos|muitas|hoje|ontem|noite|significa|significado|quer|dizer|qual|isso|ele|ela|me|mim|se|nao|por|para|pra|sonho|sonhos|sonhar|sonhei|sonhando|sonha|uma|vez|sempre|grande|padilha|maria|rainha)$/;
+/** "Sonhei com cobra": as coisas sonhadas, para abrir o verbete certo. */
+export function coisasDoSonho(message: string): string[] {
+  const f = simples(message).replace(CHAMADO, '');
+  const m = /\bsonh(ei|o|os|ar|ando|amos|a)\b(.*)$/.exec(f);
+  return m ? [...new Set(m[2].split(' ').filter((w) => w.length > 2 && !MIUDEZAS.test(w)))].slice(0, 6) : [];
+}
+
 /** O que procurar no livro para uma pergunta livre do chat. */
 export function perguntasLivres(message: string): BookQuestion[] {
   const f = simples(message);
