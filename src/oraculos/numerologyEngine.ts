@@ -42,9 +42,16 @@ export function parseBirthDateParts(birthDate: string): { day: number; month: nu
  * Calculates current Personal Year (Ano Pessoal) deterministically:
  * Reduced Day of Birth + Reduced Month of Birth + Reduced Current Year
  */
+/** O livro da casa: o ano pessoal começa no aniversário. Antes dele, ainda vale o ano que passou (data de Brasília). */
+export function anoDoCicloPessoal(birthDate: string, agora = new Date()): number {
+  const { day, month } = parseBirthDateParts(birthDate);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(agora).map((x) => [x.type, Number(x.value)]));
+  return p.year - (p.month > month || (p.month === month && p.day >= day) ? 0 : 1);
+}
+
 export function calculatePersonalYear(birthDate: string, currentYear?: number): number {
   const { day, month } = parseAndValidateDate(birthDate);
-  const targetYear = currentYear || new Date().getFullYear();
+  const targetYear = currentYear || anoDoCicloPessoal(birthDate);
 
   const daySum = reduceToSingleOrMaster(day);
   const monthSum = reduceToSingleOrMaster(month);
@@ -86,7 +93,9 @@ export function calculateNumerology(fullName: string, birthDate: string, current
 
   const expressionNumber = reduceToSingleOrMaster(expressionTotal || 1);
   const soulUrgeNumber = reduceToSingleOrMaster(soulUrgeTotal || 1);
-  const karmicLessonNumber = reduceToSingleOrMaster(Math.abs(lifePathNumber - expressionNumber));
+  // Como o livro ensina: lições cármicas são os números de 1 a 9 que faltam no nome.
+  const inName = new Set([...cleanName].map((c) => PYTHAGOREAN_TABLE[c]));
+  const karmicLessons = cleanName ? [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !inName.has(n)) : [];
   const personalYear = calculatePersonalYear(birthDate, currentYear);
 
   const summaries: Record<number, string> = {
@@ -108,7 +117,7 @@ export function calculateNumerology(fullName: string, birthDate: string, current
     lifePathNumber,
     expressionNumber,
     soulUrgeNumber,
-    karmicLessonNumber,
+    karmicLessons,
     personalYear,
     summary: summaries[lifePathNumber] || summaries[1],
     strengths: [

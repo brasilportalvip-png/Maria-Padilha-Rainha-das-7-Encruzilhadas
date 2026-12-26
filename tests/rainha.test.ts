@@ -1,0 +1,231 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import chatHandler, { classifyChatMessageType } from '../api/chat.js';
+import ragHandler from '../api/rag.js';
+import { firestore } from '../serverlib/_firebaseAdmin.js';
+import { abrirMesa, pediuJogo } from '../serverlib/leitura.js';
+import { dadosDaOutraPessoa } from '../serverlib/palavra.js';
+import { perfilNatal } from '../serverlib/pessoa.js';
+import { MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta } from '../serverlib/presenca.js';
+import * as gemini from '../serverlib/services/geminiService.js';
+import { SERVER_PLANS } from '../api/create-payment.js';
+import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
+import { chamadoDaPorta, continuacoes, esperaDe, horaDeAcolher, JOGOS, palavraDaPorta, saudacaoDela, temaDe, type Fala } from '../src/data/caminhos.js';
+import { falasDasLeituras } from '../src/data/falas.js';
+import { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from '../src/data/recados.js';
+import { LIVRO } from '../src/data/livro.js';
+
+const FUSO = 'America/Sao_Paulo';
+const natal = { fullName: 'Ana Lima', birthDate: '1990-05-15', birthTime: '10:45', timezone: FUSO };
+const PROIBIDO = /simb[oó]lic|\bIA\b|intelig[eê]ncia artificial|undefined|NaN|\bnull\b/i;
+const arquivos = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? arquivos(path.join(dir, f.name)) : [path.join(dir, f.name)]));
+
+let conta = 0;
+async function pessoa(extra: Record<string, unknown> = {}) {
+  const uid = `rainha_${++conta}_${Date.now()}`;
+  await firestore.collection('users').doc(uid).set({ uid, fullName: 'Ana Lima', email: 'a@b.co', birthDate: '1990-05-15', birthTime: '10:45', credits: 20, role: 'user', ...extra });
+  const pedir = async (body: unknown, handler: any = chatHandler, method = 'POST', query = {}) => {
+    const r: any = { status: 200, dados: null };
+    const res: any = { setHeader: () => res, status: (c: number) => { r.status = c; return res; }, json: (d: any) => { r.dados = d; return res; }, send: (d: any) => { r.dados = d; return res; } };
+    await handler({ method, headers: { authorization: `Bearer test_token_${uid}` }, body, query, socket: { remoteAddress: '1.1.1.1' } }, res);
+    return r;
+  };
+  const saldo = async () => (await firestore.collection('users').doc(uid).get()).data().credits;
+  return { uid, pedir, saldo };
+}
+
+let pedidos: any[] = [];
+beforeEach(() => {
+  pedidos = [];
+  vi.restoreAllMocks();
+  vi.spyOn(gemini, 'getGeminiClient').mockReturnValue({ models: {} } as any);
+  vi.spyOn(gemini, 'escreverLeitura').mockImplementation(async (p: any) => {
+    pedidos.push(p);
+    const saiu = p.systemInstruction.split('O QUE SAIU:')[1]?.split('FONTE ÚNICA')[0] ?? '';
+    return { texto: `Leitura de ensaio, inteira. ${saiu.replace(/[{}"[\]]/g, ' ')} Caminho de vida, expressão, alma, ano pessoal e lição.`, modelo: 'ensaio', falhas: [] };
+  });
+});
+
+describe('A conversa com Maria Padilha', () => {
+  it('todo jogo oferecido acontece de verdade, custa 5 créditos e mostra tudo que saiu', async () => {
+    for (const j of JOGOS) {
+      const p = await pessoa();
+      const r = await p.pedir({ message: `${j.pedido}${/ $/.test(j.pedido) ? 'a minha vida' : ''}`, idempotencyKey: `k_${j.id}` });
+      expect(r.status, `${j.id} ${JSON.stringify(r.dados)}`).toBe(200);
+      expect(r.dados.mesa.length, j.id).toBeGreaterThan(0);
+      expect(r.dados.creditsCost).toBe(5);
+      expect(await p.saldo(), j.id).toBe(15);
+    }
+  });
+
+  it('pergunta comum não ganha carta que ninguém pediu e guarda a conversa', async () => {
+    const p = await pessoa();
+    const r = await p.pedir({ message: 'Maria Padilha, ele volta para mim?', idempotencyKey: 'comum' });
+    expect(r.dados.mesa).toEqual([]);
+    expect(pedidos[0].systemInstruction).toContain('Nenhum jogo foi feito');
+    const s = await p.pedir({ message: 'E o que eu faço agora com isso?', idempotencyKey: 'comum2' });
+    expect(s.status).toBe(200);
+    expect(pedidos[1].prompt).toContain('ele volta para mim?');
+    expect(pedidos[1].systemInstruction).toContain('Perguntas guardadas: 1');
+  });
+
+  it('fala com os dados verdadeiros da pessoa, sem palavra proibida', async () => {
+    const p = await pessoa();
+    await p.pedir({ message: 'vou conseguir o emprego?', idempotencyKey: 'dados' });
+    const s = pedidos[0].systemInstruction;
+    expect(s).toContain('Sol em Touro');
+    expect(s).toContain('A pergunta é de trabalho');
+    expect(s).not.toMatch(PROIBIDO);
+    expect(s).not.toMatch(/Você é Exu/);
+  });
+
+  it('se a resposta falhar, os 5 créditos voltam; a tentativa seguinte funciona', async () => {
+    const p = await pessoa();
+    vi.mocked(gemini.escreverLeitura).mockRejectedValueOnce(new Error('LEITURA_INDISPONIVEL'));
+    const r = await p.pedir({ message: 'o que me espera no amor?', idempotencyKey: 'falha' });
+    expect(r.status).toBe(503);
+    expect(r.dados.refunded).toBe(true);
+    expect(await p.saldo()).toBe(20);
+    expect((await p.pedir({ message: 'o que me espera no amor?', idempotencyKey: 'falha-2' })).status).toBe(200);
+  });
+
+  it('consulta interrompida no meio não prende os créditos', async () => {
+    const p = await pessoa({ credits: 15 });
+    const velho = new Date(Date.now() - 300_000).toISOString();
+    await firestore.collection('oracle_operations').doc(`${p.uid}_presa`).set({ opId: `${p.uid}_presa`, uid: p.uid, idempotencyKey: 'presa', type: 'chat', status: 'processing', createdAt: velho, updatedAt: velho });
+    await firestore.collection('credit_operations').doc(`${p.uid}_presa`).set({ uid: p.uid, ledgerId: 'led_presa', amount: 5, newBalance: 15 });
+    const r = await p.pedir({ message: 'ele volta?', idempotencyKey: 'presa' });
+    expect(r.status).toBe(409);
+    expect(r.dados.refunded).toBe(true);
+    expect(await p.saldo()).toBe(20);
+  });
+
+  it('sofrimento grave recebe cuidado, sem cobrança, jogo nem oferta', async () => {
+    const p = await pessoa();
+    const r = await p.pedir({ message: 'não aguento mais viver, quero morrer', idempotencyKey: 'dor' });
+    expect(r.dados.reply).toContain('188');
+    expect(r.dados.creditsCost).toBe(0);
+    expect(await p.saldo()).toBe(20);
+    expect(pedidos).toHaveLength(0);
+    expect(horaDeAcolher('minha mãe morreu')).toBe(true);
+    expect(escolherRecado({ vez: 0, nome: 'Ana', tema: 'saude' })).toBeNull();
+  });
+
+  it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {
+    for (const m of ['Boa noite, Maria Padilha!', 'obrigada minha rainha', 'laroyê']) expect(classifyChatMessageType(m), m).toBe('CONVERSATION');
+    expect(classifyChatMessageType('quanto custa uma consulta?')).toBe('SUPPORT');
+    for (const m of ['Oi Padilha, ele volta?', 'como funciona o tarot?', 'quanto custa um casamento feliz?']) expect(classifyChatMessageType(m), m).toBe('ORACLE_QUESTION');
+  });
+
+  it('sem saldo não consulta', async () => {
+    const p = await pessoa({ credits: 4 });
+    expect((await p.pedir({ message: 'ele me ama?', idempotencyKey: 'saldo' })).status).toBe(402);
+    expect(await p.saldo()).toBe(4);
+  });
+
+  it('o Cérebro só abre para o administrador', async () => {
+    expect((await (await pessoa()).pedir({}, ragHandler, 'GET', { action: 'status' })).status).toBe(403);
+    const adm = await (await pessoa({ role: 'admin' })).pedir({}, ragHandler, 'GET', { action: 'status' });
+    expect(adm.status, JSON.stringify(adm.dados)).toBe(200);
+  });
+});
+
+describe('O livro responde por ela', () => {
+  const busca = (m: string) => abrirMesa(m, natal, FUSO).perguntas.map((q) => q.query).join(' | ');
+  it('abre os capítulos de Maria Padilha no assunto certo', () => {
+    expect(busca('Maria Padilha, quem é você?')).toMatch(/pontos das Pombagiras.*falanges/);
+    expect(busca('como agradar Maria Padilha?')).toMatch(/81 oferendas.*a cesta/);
+    expect(busca('me ensine a oração de Maria Padilha')).toMatch(/Oração a Maria Padilha/);
+    expect(busca('quero um banho contra inveja')).toMatch(/^Banho de Maria Padilha das Sete Encruzilhadas/);
+    expect(busca('ele volta para mim?')).toMatch(/trazer quem você deseja/);
+    expect(busca('minha mãe morreu')).not.toMatch(/Maria Padilha/);
+  });
+  it('entende o pedido', () => {
+    expect(modoDaResposta('quero um ebó para dinheiro', false)).toBe('receita');
+    expect(modoDaResposta('ele me ama?', false)).toBe('vida');
+    expect(temaDe('faça uma amarração para mim')).toBe('amor');
+    expect(temaDe('como desfazer uma amarração?')).toBe('protecao');
+    expect(pediuJogo('ele vai voltar para mim?')).toBe(false);
+    expect(pediuJogo('Maria Padilha, jogue os búzios para mim')).toBe(true);
+  });
+  it('faz a conta real da outra pessoa', () => {
+    const d = dadosDaOutraPessoa('Maria Padilha, e o João Carlos da Silva, 03/11/1985?', '1990-05-15');
+    expect(d).toContain('João Carlos da Silva');
+    expect(d).toContain('Sol em Escorpião');
+    expect(dadosDaOutraPessoa('nasci em 15/05/1990', '1990-05-15')).toBe('');
+  });
+});
+
+describe('A chegada', () => {
+  const fala = (texto: string, dias: number): Fala[] => [{ id: '1', de: 'pessoa', texto, quando: new Date(Date.now() - dias * 864e5).toISOString() }];
+  it('a palavra da porta usa a conta verdadeira de qualquer dia', () => {
+    for (let i = 0; i < 850; i++) {
+      const dia = new Date(Date.UTC(1930, 0, 1) + i * 32 * 86_400_000).toISOString().slice(0, 10);
+      const p = perfilNatal('', dia, null);
+      const { conta: c, pergunta } = palavraDaPorta(dia, p);
+      expect(c).toContain(p.signoSolar);
+      expect(c + pergunta).not.toMatch(PROIBIDO);
+      expect(pergunta.endsWith('?')).toBe(true);
+    }
+    expect(chamadoDaPorta(new Date(2026, 0, 1, 20))).toMatch(/Boa noite/);
+    expect(comBarras('15051990')).toBe('15/05/1990');
+    expect(diaEscrito('31/02/1990')).toBe('');
+  });
+  it('recebe pelo nome, lembra da última pergunta e acolhe na dor', () => {
+    const n = perfilNatal(natal.fullName, natal.birthDate, natal.birthTime);
+    expect(saudacaoDela({ nome: 'Ana Lima', natal: n }, [])).toMatch(/Ana.*[\s\S]*Touro/);
+    expect(saudacaoDela({ nome: 'Ana', natal: n }, fala('Será que o Paulo ainda me ama?', 3))).toMatch(/Faz 3 dias que você me perguntou/);
+    expect(saudacaoDela({ nome: 'Ana', natal: n }, fala('minha mãe morreu e eu não sei viver', 2))).toMatch(/Como você está hoje/);
+    expect(memoriaDaPessoa([], FUSO)).toMatch(/primeira pergunta/);
+  });
+  it('as consultas antigas viram conversa, em ordem e sem marcação de página', () => {
+    const f = falasDasLeituras([
+      { id: 'b', question: 'segunda', interpretationHtml: 'dois', createdAt: '2026-02-01' },
+      { id: 'a', question: 'primeira', interpretationHtml: '<div><h3>Um</h3><p>texto<br/>novo</p></div>', createdAt: '2026-01-01' },
+    ] as any);
+    expect(f.map((x) => x.texto)).toEqual(['primeira', 'Um\ntexto\nnovo', 'segunda', 'dois']);
+  });
+});
+
+describe('Recados, agrados e textos', () => {
+  it('são 60 recados, sem repetir antes da volta', () => {
+    expect(RECADOS.livro).toHaveLength(30);
+    expect(RECADOS.agrado).toHaveLength(30);
+    expect(new Set(Array.from({ length: 60 }, (_, i) => proximoRecado(i).chamada)).size).toBe(60);
+    for (const r of [...RECADOS.livro, ...RECADOS.agrado]) expect(`${r.chamada} ${r.texto}`).not.toMatch(/voluntári|só se quiser|não mostrar mais|última chance|Exu exige/i);
+  });
+  it('toda foto existe e o agrado certo vem primeiro', () => {
+    for (const f of new Set([...AGRADOS, ...RECADOS.agrado].map((a) => a.foto))) expect(fs.existsSync(`public/image/agrados/${f}.webp`), String(f)).toBe(true);
+    expect(agradosPara('amor')[0].nome).toBe('Rosas vermelhas');
+    expect(AGRADO_AVISO).toMatch(/Não dá créditos/);
+  });
+  it('preços ditos por ela são os cobrados', () => {
+    for (const p of Object.values(SERVER_PLANS)) expect(MAPA_DA_CASA).toContain(`R$ ${p.price} por ${p.credits} créditos`);
+    expect(MAPA_DA_CASA).toContain(`R$ ${LIVRO.price}`);
+    expect(escolherRecado({ vez: 0, nome: '', tema: 'amor', creditos: 2, passo: 0 })!.texto).toContain(`R$ ${SERVER_PLANS.prata.price}`);
+  });
+  it('caminhos e esperas falam em nome dela', () => {
+    for (const m of [undefined, 'ele me ama?', 'dinheiro', 'emprego', 'inveja', 'orixá', 'devo mudar?', 'família']) for (const c of continuacoes(m)) expect(c.texto).not.toMatch(/Exu,/);
+    for (const j of JOGOS) expect(esperaDe(j.pedido).join(' ')).not.toMatch(/Exu/);
+  });
+  it('as telas públicas não usam palavra proibida', () => {
+    const telas = [...arquivos('src').filter((f) => /\.tsx?$/.test(f) && !/vendor|KnowledgeBrain|types\//.test(f)), 'public/politica-de-privacidade.html', 'public/excluir-conta.html', 'index.html', 'api/chat.ts'];
+    for (const f of telas) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/simb[oó]lic|\bIA\b|intelig[eê]ncia artificial|intelig[eê]ncia oracular/i);
+  });
+  it('no servidor, todo import de arquivo da casa termina em .js', () => {
+    const vistos = new Set<string>();
+    const olhar = (f: string) => {
+      if (vistos.has(f)) return;
+      vistos.add(f);
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:from|import\()\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+        expect(m[1], `${f} → ${m[1]}`).toMatch(/\.js$/);
+        const alvo = path.resolve(path.dirname(f), m[1]).replace(/\.js$/, '');
+        const real = ['.ts', '.tsx', '.js'].map((e) => alvo + e).find((x) => fs.existsSync(x));
+        expect(real, `${f} → ${m[1]}`).toBeTruthy();
+        if (real!.endsWith('.ts')) olhar(real!);
+      }
+    };
+    for (const f of arquivos('api')) olhar(path.resolve(f));
+  });
+});

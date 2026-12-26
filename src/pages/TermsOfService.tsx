@@ -9,7 +9,7 @@ export const TermsOfService: React.FC = () => {
     <div className="mx-auto max-w-4xl px-4 py-12 text-white">
       <button
         onClick={() => navigate('/')}
-        className="mb-6 flex items-center gap-2 rounded-lg border border-red-900/40 bg-zinc-950 px-4 py-2 text-xs text-gray-300 hover:text-white cursor-pointer"
+        className="mb-6 flex items-center gap-2 rounded-lg border border-red-900/40 bg-zinc-950 px-4 py-2 text-base text-gray-300 hover:text-white cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4 text-[#D4AF37]" />
         Voltar à Página Principal
@@ -22,20 +22,20 @@ export const TermsOfService: React.FC = () => {
             <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#D4AF37]">
               Termos de Uso e Condições de Serviço
             </h1>
-            <p className="text-xs text-gray-400">
+            <p className="text-base text-zinc-300">
               Vigência a partir de Outubro de 2026 | Portal Maria Padilha Rainha das 7 Encruzilhadas
             </p>
           </div>
         </div>
 
-        <div className="space-y-6 text-xs md:text-sm text-gray-200 leading-relaxed font-sans">
+        <div className="space-y-6 text-base md:text-sm text-gray-200 leading-relaxed font-sans">
           <section className="rounded-xl border border-red-900/30 bg-red-950/20 p-4 flex gap-3 items-start">
             <AlertCircle className="w-5 h-5 shrink-0 text-[#D4AF37] mt-0.5" />
             <div>
               <h2 className="font-serif text-sm font-bold text-[#D4AF37] mb-1">
                 Aviso Importante sobre Conteúdo Espiritual e Oracular
               </h2>
-              <p className="text-xs text-gray-300 leading-relaxed">
+              <p className="text-base text-gray-300 leading-relaxed">
                 As consultas, jogos de tarot, conchas de búzios e diálogos oferecidos nesta plataforma constituem um serviço de orientação espiritual e interpretativa.
                 Não garantem resultados absolutos, riqueza fácil, retorno amoroso garantido ou cura de enfermidades, e <strong>jamais substituem acompanhamento médico, psicológico, psiquiátrico, jurídico ou financeiro profissional</strong>.
               </p>
@@ -52,10 +52,10 @@ export const TermsOfService: React.FC = () => {
           <section>
             <h2 className="font-serif text-base font-bold text-[#D4AF37] mb-2">2. Sistema de Créditos e Pagamentos</h2>
             <ul className="list-disc pl-5 space-y-1">
-              <li>Cada pergunta ou consulta oracular paga (Chat com Maria Padilha, Tarot, Jogo de Búzios, Odù Ifá, Numerologia, Cabala, Astrologia, conselho de Pombo Gira ou Compatibilidade Amorosa) consome exatamente 5 créditos. Mensagens de simples atendimento, saudação ou suporte não consom créditos (0 créditos).</li>
+              <li>Cada pergunta ou consulta oracular paga (perguntas e jogos feitos na conversa com Maria Padilha) consome exatamente 5 créditos. Mensagens de simples atendimento, saudação ou suporte não usam créditos.</li>
               <li>A aquisição de créditos é realizada através de pacotes pré-pagos seguros processados pelo Mercado Pago.</li>
-              <li>No chat interativo com Maria Padilha, caso a inteligência artificial sofra falha técnica total e não possa responder, o sistema efetua o estorno automático integral dos 5 créditos debitados.</li>
-              <li>Nas consultas oraculares completas, o sistema executa e persiste primeiramente o sorteio sagrado real (cartas, conchas ou cálculos herméticos). Em caso de oscilação transitória na conexão com o modelo de IA, o sistema ativa imediatamente a interpretação canônica estruturada derivada diretamente do jogo sorteado. Caso ocorra falha crítica sem resultado utilizável, os créditos são integralmente estornados.</li>
+              <li>As respostas são escritas de forma automática, com base no livro da casa. Se a resposta não puder ser concluída, os 5 créditos voltam automaticamente para a conta.</li>
+              <li>Nos jogos, o sorteio e os cálculos são feitos antes da leitura, e a leitura segue o que saiu. O agrado pelo LivePix e o livro em PDF são compras à parte: não dão créditos.</li>
             </ul>
           </section>
 

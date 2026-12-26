@@ -13,8 +13,6 @@ import {
 import { debitCredits, refundCredits } from '../serverlib/services/creditService.js';
 import { firestore } from '../serverlib/_firebaseAdmin.js';
 import chatHandler from '../api/chat.js';
-import readingHandler from '../api/reading.js';
-import loveCompatibilityHandler from '../api/love-compatibility.js';
 import accountHandler from '../api/account.js';
 import * as geminiService from '../serverlib/services/geminiService.js';
 import { calculateAstrology } from '../src/oraculos/astrologyEngine.js';
@@ -98,14 +96,8 @@ describe('Idempotência Atômica, Chat Pago, LGPD e Resiliência (Todas as Pend�
     expect(statusCodeMissing).toBe(400);
     expect(jsonMissing.code).toBe('MISSING_IDEMPOTENCY_KEY');
 
-    const geminiSpy = vi.spyOn(geminiService, 'executeGeminiWithFallback').mockResolvedValue({
-      text: '🌹 Laroyé, Maria Padilha te responde com firmeza e axé.',
-      modelUsed: 'gemini-3.8-flash',
-      attempts: 1,
-      fallbackLevel: 0,
-      latencyMs: 15,
-      isFallback: false,
-    });
+    const geminiSpy = vi.spyOn(geminiService, 'escreverLeitura').mockResolvedValue({ texto: 'O dinheiro anda, mas pede pulso. O que você anda deixando escapar?', modelo: 'teste', falhas: [] });
+    vi.spyOn(geminiService, 'getGeminiClient').mockReturnValue({ models: {} } as any);
 
     // Valid paid request with idempotencyKey
     const mockReq = {
@@ -141,7 +133,6 @@ describe('Idempotência Atômica, Chat Pago, LGPD e Resiliência (Todas as Pend�
     expect(jsonResponse1.reply).toBeDefined();
 
     const firstReply = jsonResponse1.reply;
-    const firstCard = jsonResponse1.cardRevealed;
 
     // Retry with EXACT SAME idempotencyKey
     let statusCode2 = 0;
@@ -156,9 +147,9 @@ describe('Idempotência Atômica, Chat Pago, LGPD e Resiliência (Todas as Pend�
 
     await chatHandler(mockReq, mockRes2);
     expect(statusCode2).toBe(200);
-    // Deve retornar a mesma resposta e a mesma carta
+    // A mesma resposta, sem escrever de novo
+    expect(geminiSpy).toHaveBeenCalledTimes(1);
     expect(jsonResponse2.reply).toBe(firstReply);
-    expect(jsonResponse2.cardRevealed).toBe(firstCard);
     expect(jsonResponse2.newCreditsBalance).toBe(2); // Não debita de novo!
 
     // Saldo no banco continua 5

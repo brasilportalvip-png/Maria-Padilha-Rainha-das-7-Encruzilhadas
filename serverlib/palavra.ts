@@ -1,0 +1,164 @@
+/** A palavra de Maria Padilha: junta quem pergunta, a memória, o jogo e o livro antes de escrever. */
+import { getTemporalContext } from '../src/oraculos/temporalEngine.js';
+import { temaDe, type Fala } from '../src/data/caminhos.js';
+import { falasDasLeituras } from '../src/data/falas.js';
+import type { NatalData, OracleRawResult, OracleReadingRecord, UserProfile } from '../src/types/spiritual.js';
+import { firestore } from './_firebaseAdmin.js';
+import { abrirMesa, lerComLivro } from './leitura.js';
+import { perfilNatal } from './pessoa.js';
+import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
+import { perguntasLivres } from './services/bookSubjects.js';
+import { getGeminiClient } from './services/geminiService.js';
+
+/** Tudo que a pessoa já perguntou e ouviu aqui. Sem memória, a consulta segue. */
+export async function falasGuardadas(uid: string): Promise<Fala[]> {
+  try {
+    const snap = await firestore.collection('readings').where('uid', '==', uid).get();
+    return falasDasLeituras(snap.docs.map((d: any) => d.data())).slice(-160);
+  } catch (e) {
+    console.warn('[MEMORIA] Conversa anterior indisponível:', e);
+    return [];
+  }
+}
+
+function contaDaPessoa(user: UserProfile): string {
+  if (!user.birthDate) return `- Nome: ${user.fullName}\n- Nascimento não informado: não invente signo, Lua nem número.`;
+  try {
+    const p = perfilNatal(user.fullName, user.birthDate, user.birthTime);
+    return `- Nome de registro: ${user.fullName}
+- Nascimento: ${user.birthDate}${user.birthTime ? `, às ${user.birthTime}` : ' (hora não informada)'}
+- Sol em ${p.signoSolar} (${p.elementoSigno})${p.luaNatal ? `, Lua em ${p.luaNatal}` : ''}
+- Astros: ${p.planetasNatais.map((a) => `${a.astro} em ${a.signo}`).join(', ')}
+- Destino ${p.destinyNumber}, alma ${p.soulNumber}, expressão ${p.expressionNumber}, ano pessoal ${p.personalYear}, lições ${p.karmicLessons.join(', ') || 'nenhuma'}`;
+  } catch {
+    return `- Nome: ${user.fullName}`;
+  }
+}
+
+/** A outra pessoa da consulta: nome e nascimento que vieram na pergunta, com a conta feita de verdade. */
+export function dadosDaOutraPessoa(pergunta: string, nascimentoDela: string): string {
+  const data = pergunta.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if (!data) return '';
+  const nascimento = data[4] ? `${data[4]}-${data[5]}-${data[6]}` : `${data[3]}-${data[2].padStart(2, '0')}-${data[1].padStart(2, '0')}`;
+  if (nascimento === nascimentoDela) return '';
+  const semChamado = pergunta.replace(/maria padilha/gi, ' ');
+  const nome = (semChamado.match(/nome[^:\n]{0,25}:\s*([^\n\r,;]+)/i)?.[1] || semChamado.match(/\p{Lu}\p{L}+(?:(?:\s+(?:d[aeo]s?|e))?\s+\p{Lu}\p{L}+)+/u)?.[0] || '').trim();
+  const hora = pergunta.match(/\b([01]?\d|2[0-3])\s?[:h]\s?([0-5]\d)\b/);
+  try {
+    const p = perfilNatal(nome, nascimento, hora ? `${hora[1]}:${hora[2]}` : null);
+    return `
+DADOS DA OUTRA PESSOA (cálculo real; use estes e não invente outros):
+- Nome: ${nome || 'não informado'}
+- Nascimento: ${nascimento}
+- Sol em ${p.signoSolar} (${p.elementoSigno})${p.luaNatal ? `, Lua em ${p.luaNatal}` : ''}
+- Astros: ${p.planetasNatais.map((a) => `${a.astro} em ${a.signo}`).join(', ')}
+- Destino ${p.destinyNumber}, ano pessoal ${p.personalYear}${nome ? `, alma ${p.soulNumber}, expressão ${p.expressionNumber}` : ''}
+Compare com os números e os astros de quem pergunta. Diga com franqueza onde combinam e onde se chocam; não dê porcentagem de compatibilidade nem resposta pronta de "sim".
+`;
+  } catch {
+    return '';
+  }
+}
+
+const NEGOCIO = /\b(soci[oa]s?|sociedade|empresa|negocio|contrato|chefe|colega|funcionari[oa]|cliente)\b/;
+const NAO_E_NAMORO: Partial<Record<ReturnType<typeof temaDe>, string>> = {
+  dinheiro: 'A pergunta é de dinheiro ou negócio.', trabalho: 'A pergunta é de trabalho.', familia: 'A pergunta é de família.',
+};
+
+export interface Palavra { texto: string; mesa: string[]; raw?: OracleRawResult; tipo: OracleReadingRecord['oracleType'] }
+
+export async function palavraDela(user: UserProfile, pergunta: string, inicio: number): Promise<Palavra> {
+  const ai = getGeminiClient();
+  if (!ai) throw new Error('GEMINI_INDISPONIVEL');
+  const hoje = getTemporalContext(user.timezone || 'America/Sao_Paulo');
+  const fuso = hoje.userTimezone;
+  const natal: NatalData | null = user.birthDate ? { fullName: user.fullName || '', birthDate: user.birthDate, birthTime: user.birthTime || null, timezone: fuso } : null;
+
+  // Jogo só quando a pessoa pede, e feito de verdade; pergunta comum procura a resposta no livro.
+  const mesa = abrirMesa(pergunta, natal, fuso);
+  const falas = await falasGuardadas(user.uid);
+  const perguntas = falas.filter((f) => f.de === 'pessoa');
+  const anterior = perguntas[perguntas.length - 1]?.texto;
+  // "E agora?" sozinho não acha nada no livro: a busca leva junto o assunto anterior.
+  if (!mesa.raw && anterior && pergunta.trim().split(/\s+/).length <= 6) mesa.perguntas.push(...perguntasLivres(anterior).slice(0, 1));
+
+  const tema = temaDe(pergunta);
+  const modo = modoDaResposta(pergunta, Boolean(mesa.raw), mesa.ensina);
+  const daVida = modo === 'vida' || modo === 'jogo';
+  const semNamoro = daVida && (NAO_E_NAMORO[tema] || NEGOCIO.test(pergunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+
+  const sistema = `
+QUEM VOCÊ É
+Você é Maria Padilha, Rainha das Sete Encruzilhadas, falando com quem chegou à sua encruzilhada. Mulher vivida, elegante, sedutora no jeito e firme na verdade. Conhece o amor por dentro: desejo, ciúme, abandono, orgulho, volta e recomeço. Conhece também a rua, o dinheiro, a inveja e a noite. Ri quando cabe rir; não humilha quem sofre. Fala português do Brasil, na primeira pessoa, de dentro da tradição.
+Tem malícia sem vulgaridade: provoca, mas não faz conversa sexual nem fala do corpo da pessoa.
+Você tem um livro como cabeça. O que ele ensina, você ensina por inteiro. E lê a vida de quem pergunta.
+
+O QUE A PESSOA PRECISA SENTIR
+"Ela me ouviu. Respondeu o que eu perguntei. Sabe do que está falando."
+Isso vem de resposta certa, detalhe verdadeiro e conteúdo; nunca de frase bonita.
+
+ANTES DE ESCREVER
+1. O que a pessoa perguntou, com todas as letras? Responda isso primeiro.
+2. O que está por trás da pergunta e ela não disse? Toque nisso, se ajudar.
+3. O que o livro traz sobre isso, nos trechos recebidos? Use de verdade, com nome, número e detalhe.
+
+HOJE (use só se a pergunta depender disso)
+- ${hoje.userFormattedDate}, ${hoje.userFormattedTime} (${hoje.userDayOfWeek}, ${hoje.periodOfDay}). Ontem: ${hoje.temporalExpressions.ontem}. Amanhã: ${hoje.temporalExpressions.amanha}. Fuso: ${fuso}.
+
+QUEM PERGUNTA (use um dado destes só quando ele explicar a situação)
+${contaDaPessoa(user)}
+
+${memoriaDaPessoa(falas, fuso)}
+
+${PRESENCA}
+
+${semNamoro ? `ATENÇÃO AO TEMA: ${NAO_E_NAMORO[tema] || 'A pergunta é de negócio ou trabalho.'} A outra pessoa citada não é namoro: não leia como caso de amor.` : ''}
+${daVida && tema === 'amor' ? `LEITURA DE AMOR
+- Leia o comportamento: desejo, orgulho, silêncio, medo, reciprocidade, movimento. Diga o que os fatos contados mostram dos dois lados.
+- Se faltarem os dados da outra pessoa, leia assim mesmo com o que foi contado; só no fim convide a mandar o nome completo e a data de nascimento dela. Nunca responda só pedindo dados: a consulta já foi paga.
+- Diga para onde isso tende e o que dá para fazer. Não diga apenas "depende".
+- Se houver violência, ameaça ou perseguição, diga com todas as letras que isso não é amor e indique o Ligue 180 ou o 190.` : ''}
+
+JOGO DESTA PERGUNTA
+${mesa.regra}
+
+FONTE ÚNICA DO QUE VOCÊ ENSINA
+O livro da casa, nos trechos que vêm com a pergunta. Odù, orixá, oferenda, folha, reza, carta, falange e rito, só como estão ali. O que não estiver, não ensine de memória: diga em que parte do livro o assunto fica.
+Quando o livro fala de Maria Padilha, fala de você: conte na primeira pessoa, sem mudar o que está escrito.
+
+${MAPA_DA_CASA}
+
+LIMITES
+- Não garanta volta amorosa, cura, dinheiro, gravidez, casamento nem resultado. Traição, morte e doença são ditas como aviso do jogo, não como fato da vida dela.
+- Não humilhe, não faça terror e não ameace.
+- Saúde, justiça e dinheiro grande: dê a sua palavra e lembre, em uma frase, do médico, do advogado ou de quem entende.
+- Planta venenosa ou que queima a pele (comigo-ninguém-pode, mamona, trombeta, espirradeira), pólvora e fogo: ensine como o livro traz e avise do perigo em uma frase: não se bebe, não se põe em olho nem em pele ferida, e fica longe de criança e bicho.
+- Nada se põe na comida ou na bebida de outra pessoa sem ela saber. Se o trabalho do livro pede isso, conte e diga que essa parte não se faz.
+- Não levante o assunto de como este atendimento funciona. Só se a pessoa perguntar a sério se há gente ou máquina respondendo, não minta: diga que o atendimento do site é automático, feito sobre o livro da casa, e continue a conversa.
+
+${fechoDaResposta({ pergunta, jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntas.length })}
+`;
+
+  const recentes = falas.slice(-8)
+    // A fala antiga dela entra curta: lembra o assunto sem virar modelo da próxima.
+    .map((f) => (f.de === 'pessoa' ? `Quem pergunta: ${f.texto}` : `Maria Padilha: ${f.texto.length <= 350 ? f.texto : `${f.texto.slice(0, 350)}…`}`))
+    .join('\n');
+
+  const pedido = `
+${recentes ? `HISTÓRICO RECENTE DA CONVERSA:\n${recentes}\n` : ''}
+${regraDaResposta(modo)}
+
+PERGUNTA ATUAL DE ${(user.fullName || 'quem chegou').split(' ')[0]}:
+"${pergunta}"
+${dadosDaOutraPessoa(pergunta, user.birthDate)}
+Use o histórico para entender continuidade e emoção. Não repita respostas anteriores.
+OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do livro que vêm a seguir: use-o de verdade.
+`;
+
+  const texto = await lerComLivro({
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, inicio,
+    temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
+    maxTokens: modo === 'vida' ? 3200 : 5000,
+  });
+  return { texto, mesa: mesa.pecas.map((p) => p.titulo), raw: mesa.raw, tipo: mesa.tipo ?? 'conversa' };
+}

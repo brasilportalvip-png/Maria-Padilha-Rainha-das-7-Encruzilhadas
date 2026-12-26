@@ -9,3 +9,6 @@ coverage/
 
 .vercel
 .env*.local
+
+# O livro fica no Cérebro (banco), nunca no GitHub
+/data/

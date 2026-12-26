@@ -34,7 +34,7 @@ export const Diary: React.FC = () => {
     };
     const current = badges[cat] || badges['sonho'];
     return (
-      <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold tracking-wider uppercase font-mono ${current.color}`}>
+      <span className={`px-2 py-0.5 rounded border text-sm font-semibold tracking-wider uppercase ${current.color}`}>
         {current.text}
       </span>
     );
@@ -48,7 +48,7 @@ export const Diary: React.FC = () => {
           <h2 className="font-serif text-2xl md:text-3xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-white to-[#D4AF37]">
             Diário Espiritual Privado
           </h2>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-base text-zinc-300 mt-1">
             Anote suas experiências extra-sensoriais, sonhos reveladores ou sinais do cotidiano para acompanhar sua evolução espiritual de forma 100% segura.
           </p>
         </div>
@@ -56,7 +56,7 @@ export const Diary: React.FC = () => {
         <button
           id="btn_toggle_diary_form"
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-gradient-to-r from-red-800 to-red-650 hover:from-red-700 hover:to-red-600 text-xs font-bold uppercase tracking-wider text-white shadow-md cursor-pointer transition-all"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-gradient-to-r from-red-800 to-red-700 hover:from-red-700 hover:to-red-600 text-base font-bold uppercase tracking-wider text-white shadow-md cursor-pointer transition-all"
         >
           {showForm ? 'Fechar Registro' : 'Registrar Nova Vivência'}
         </button>
@@ -73,25 +73,25 @@ export const Diary: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-1">Título do Acontecimento</label>
+                <label className="block text-sm font-semibold uppercase tracking-wider text-gray-300 mb-1">Título do Acontecimento</label>
                 <input
                   id="diary_title"
                   type="text"
                   placeholder="Ex: Borboleta preta no quarto / Sonho com Maria Padilha"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-1.5 text-base text-white focus:border-[#D4AF37] focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-1">Categoria de Vivência</label>
+                <label className="block text-sm font-semibold uppercase tracking-wider text-gray-300 mb-1">Categoria de Vivência</label>
                 <select
                   id="diary_category_select"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as DiaryEntry['category'])}
-                  className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none cursor-pointer"
+                  className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-1.5 text-base text-white focus:border-[#D4AF37] focus:outline-none cursor-pointer"
                 >
                   <option value="sonho">Sonho 💤</option>
                   <option value="sinal">Sinal / Sincronia 🦋</option>
@@ -102,14 +102,14 @@ export const Diary: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-1">Relato Completo das Emoções & Sinais</label>
+              <label className="block text-sm font-semibold uppercase tracking-wider text-gray-300 mb-1">Relato Completo das Emoções & Sinais</label>
               <textarea
                 id="diary_content"
                 rows={4}
                 placeholder="Descreva detalhadamente o que sentiu, as cores, os sons ou o mistério que vivenciou..."
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-2 text-xs text-white placeholder-gray-600 focus:border-[#D4AF37] focus:outline-none"
+                className="w-full rounded-md border border-gray-800 bg-gray-950 px-3 py-2 text-base text-white placeholder-zinc-400 focus:border-[#D4AF37] focus:outline-none"
                 required
               />
             </div>
@@ -119,14 +119,14 @@ export const Diary: React.FC = () => {
                 id="btn_cancel_diary"
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-1.5 rounded text-xs text-gray-400 hover:text-white"
+                className="px-4 py-1.5 rounded text-base text-zinc-300 hover:text-white"
               >
                 Cancelar
               </button>
               <button
                 id="btn_save_diary_entry"
                 type="submit"
-                className="px-5 py-1.5 rounded bg-gradient-to-r from-red-800 to-red-650 hover:from-red-700 hover:to-red-600 text-xs font-bold uppercase text-white shadow"
+                className="px-5 py-1.5 rounded bg-gradient-to-r from-red-800 to-red-700 hover:from-red-700 hover:to-red-600 text-base font-bold uppercase text-white shadow"
               >
                 Salvar no Diário
               </button>
@@ -138,9 +138,9 @@ export const Diary: React.FC = () => {
       {/* DIARY ENTRIES LIST */}
       {diary.length === 0 ? (
         <div className="rounded-xl border border-gray-900 bg-black/40 p-12 text-center">
-          <BookOpen className="mx-auto w-10 h-10 text-gray-600 mb-2" />
+          <BookOpen className="mx-auto w-10 h-10 text-zinc-300 mb-2" />
           <h3 className="font-serif text-base font-bold text-gray-300">Seu diário está em branco.</h3>
-          <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">
+          <p className="text-base text-zinc-300 mt-1 max-w-xs mx-auto">
             Registrar seus sentimentos e intuições ajuda a mapear sua evolução energética. Clique no botão acima para registrar!
           </p>
         </div>
@@ -156,7 +156,7 @@ export const Diary: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 mb-3">
                   {getCategoryBadge(entry.category)}
                   
-                  <span className="text-[10px] font-mono text-gray-500 flex items-center gap-1">
+                  <span className="text-sm text-zinc-300 flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-red-500" />
                     {new Date(entry.date).toLocaleDateString('pt-BR')}
                   </span>
@@ -166,7 +166,7 @@ export const Diary: React.FC = () => {
                   {entry.title}
                 </h4>
                 
-                <p className="text-[11.5px] text-gray-300 mt-2.5 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-gray-300 mt-2.5 leading-relaxed whitespace-pre-wrap">
                   {entry.content}
                 </p>
               </div>
@@ -176,7 +176,7 @@ export const Diary: React.FC = () => {
                   id={`btn_delete_diary_${entry.id}`}
                   onClick={() => deleteDiaryEntry(entry.id)}
                   title="Excluir relato"
-                  className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider text-red-400 hover:text-red-300 cursor-pointer"
+                  className="flex items-center gap-1 text-sm uppercase font-bold tracking-wider text-red-400 hover:text-red-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Apagar Relato
