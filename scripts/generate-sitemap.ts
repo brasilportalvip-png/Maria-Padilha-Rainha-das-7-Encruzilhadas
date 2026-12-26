@@ -13,6 +13,7 @@ interface SitemapEntry {
 // Strictly audited public routes with authentic content lastmod
 const PUBLIC_ROUTES: SitemapEntry[] = [
   { loc: '/', changefreq: 'daily', priority: 1.0 },
+  { loc: '/livro', changefreq: 'weekly', priority: 0.8 },
   { loc: '/privacidade', lastmod: '2026-06-01', changefreq: 'monthly', priority: 0.5 },
   { loc: '/termos', lastmod: '2026-06-01', changefreq: 'monthly', priority: 0.5 },
 ];

@@ -64,7 +64,7 @@ export const PrivacyPolicy: React.FC = () => {
     <div className="mx-auto max-w-4xl px-4 py-12 text-white">
       <button
         onClick={() => navigate('/')}
-        className="mb-6 flex items-center gap-2 rounded-lg border border-red-900/40 bg-zinc-950 px-4 py-2 text-xs text-gray-300 hover:text-white cursor-pointer"
+        className="mb-6 flex items-center gap-2 rounded-lg border border-red-900/40 bg-zinc-950 px-4 py-2 text-base text-gray-300 hover:text-white cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4 text-[#D4AF37]" />
         Voltar à Página Principal
@@ -77,13 +77,13 @@ export const PrivacyPolicy: React.FC = () => {
             <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#D4AF37]">
               Política de Privacidade e Proteção de Dados (LGPD)
             </h1>
-            <p className="text-xs text-gray-400">
-              Última atualização: Outubro de 2026 | Conformidade com a Lei Federal nº 13.709/2018
+            <p className="text-base text-zinc-300">
+              Última atualização: Dezembro de 2026 | Conformidade com a Lei Federal nº 13.709/2018
             </p>
           </div>
         </div>
 
-        <div className="space-y-6 text-xs md:text-sm text-gray-200 leading-relaxed font-sans">
+        <div className="space-y-6 text-base md:text-sm text-gray-200 leading-relaxed font-sans">
           <section>
             <h2 className="font-serif text-base font-bold text-[#D4AF37] mb-2">1. Identificação do Controlador</h2>
             <p>
@@ -99,14 +99,14 @@ export const PrivacyPolicy: React.FC = () => {
               <li><strong>Dados Natais:</strong> Nome completo de solteiro, data de nascimento e hora de nascimento (se informada pelo usuário) utilizados exclusivamente como base permanente para cálculos oraculares e numerológicos do consulente. Cidade e localização geográfica não fazem parte dos dados natais deste portal.</li>
               <li><strong>Diário Espiritual e Histórico:</strong> Registros de sonhos, sinais e leituras anteriores solicitados pelo próprio usuário.</li>
               <li><strong>Dados Transacionais de Pagamento:</strong> Processados de forma criptografada pelo intermediador Mercado Pago. Não armazenamos números de cartão de crédito.</li>
+              <li><strong>Uso do Site:</strong> visitas e páginas abertas, medidas pelo Google Analytics, para entender o uso do site.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="font-serif text-base font-bold text-[#D4AF37] mb-2">3. Uso de Inteligência Artificial (Google Gemini)</h2>
+            <h2 className="font-serif text-base font-bold text-[#D4AF37] mb-2">3. Respostas Automáticas (Google Gemini)</h2>
             <p>
-              Para a interpretação dos oráculos, o sistema canaliza leituras através de APIs server-side seguras da tecnologia Google Gemini.
-              Apenas os dados de consulta necessários e os resultados numéricos do oráculo são transmitidos de forma minimizada, sem envio de senhas, telefones ou dados de pagamento.
+              As respostas são escritas de forma automática pelo serviço Google Gemini, em servidores seguros. Para isso são enviados a pergunta, as conversas recentes, o nome, os dados de nascimento e os trechos do livro da casa. Não são enviados senha, telefone, e-mail nem dados de pagamento.
             </p>
           </section>
 
@@ -115,7 +115,7 @@ export const PrivacyPolicy: React.FC = () => {
             <p className="mb-2">
               Os dados são armazenados em infraestrutura segura em nuvem (Google Firebase e Vercel), protegidos por regras estritas de segurança de acesso, autenticação de sessão e criptografia em trânsito (HTTPS).
             </p>
-            <p className="text-xs text-gray-300 leading-relaxed">
+            <p className="text-base text-gray-300 leading-relaxed">
               <strong>Critério de Retenção e Exclusão (Art. 16 da LGPD):</strong> Ao solicitar a exclusão de conta, seus dados cadastrais, diário espiritual, registros de consultas, perguntas, perfis espirituais e registros técnicos de operação e idempotência vinculados ao seu identificador são <strong>permanentemente eliminados</strong>. Somente registros fiscais e contábeis de transação são conservados pelo prazo legal estrito (cumprimento de obrigação legal/fiscal), sendo <strong>irreversivelmente desvinculados de seu identificador pessoal (UID)</strong> e de qualquer dado de contato, impossibilitando sua identificação futura.
             </p>
           </section>
@@ -131,7 +131,7 @@ export const PrivacyPolicy: React.FC = () => {
               <div className="flex flex-wrap gap-4 mt-3 p-4 rounded-xl border border-zinc-800 bg-zinc-950">
                 <button
                   onClick={handleExportData}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-[#D4AF37]/40 text-xs font-bold text-[#D4AF37] hover:bg-zinc-800 cursor-pointer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-[#D4AF37]/40 text-base font-bold text-[#D4AF37] hover:bg-zinc-800 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   Exportar Meus Dados (JSON)
@@ -142,7 +142,7 @@ export const PrivacyPolicy: React.FC = () => {
                     setDeleteConfirmationInput('');
                     setShowDeleteModal(true);
                   }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-950/40 border border-red-800/40 text-xs font-bold text-red-300 hover:bg-red-900/40 cursor-pointer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-950/40 border border-red-800/40 text-base font-bold text-red-300 hover:bg-red-900/40 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                   Excluir Minha Conta Permanentemente
@@ -153,7 +153,7 @@ export const PrivacyPolicy: React.FC = () => {
 
           {statusMessage && (
             <div
-              className={`p-3 rounded-xl text-xs flex items-center justify-between ${
+              className={`p-3 rounded-xl text-base flex items-center justify-between ${
                 statusMessage.type === 'error'
                   ? 'border border-red-800 bg-red-950/60 text-red-200'
                   : 'border border-green-800 bg-green-950/60 text-green-200'
@@ -162,7 +162,7 @@ export const PrivacyPolicy: React.FC = () => {
               <span>{statusMessage.text}</span>
               <button
                 onClick={() => setStatusMessage(null)}
-                className="text-gray-400 hover:text-white ml-2 text-xs font-bold"
+                className="text-zinc-300 hover:text-white ml-2 text-base font-bold"
               >
                 ✕
               </button>
@@ -175,13 +175,13 @@ export const PrivacyPolicy: React.FC = () => {
                 <h3 className="font-serif text-lg font-bold text-red-500 mb-2">
                   Exclusão Definitiva de Conta (LGPD)
                 </h3>
-                <p className="text-xs text-gray-300 mb-4 leading-relaxed">
+                <p className="text-base text-gray-300 mb-4 leading-relaxed">
                   ATENÇÃO: Esta ação é irreversível. Todos os seus dados, histórico de consultas, créditos e acessos serão permanentemente apagados de nossos servidores.
                 </p>
-                <p className="text-xs text-yellow-400 font-bold mb-2">
+                <p className="text-base text-yellow-400 font-bold mb-2">
                   Para confirmar, digite exatamente abaixo:
                 </p>
-                <p className="font-mono text-xs bg-zinc-900 px-3 py-1.5 rounded border border-zinc-800 text-center mb-4 select-all text-white">
+                <p className="text-base bg-zinc-900 px-3 py-1.5 rounded border border-zinc-800 text-center mb-4 select-all text-white">
                   QUERO_EXCLUIR_MINHA_CONTA
                 </p>
                 <input
@@ -189,20 +189,20 @@ export const PrivacyPolicy: React.FC = () => {
                   value={deleteConfirmationInput}
                   onChange={(e) => setDeleteConfirmationInput(e.target.value)}
                   placeholder="Digite aqui para confirmar"
-                  className="w-full rounded-xl border border-zinc-800 bg-black/80 p-3 text-xs text-white mb-4 outline-none focus:border-red-600"
+                  className="w-full rounded-xl border border-zinc-800 bg-black/80 p-3 text-base text-white mb-4 outline-none focus:border-red-600"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => setShowDeleteModal(false)}
                     disabled={isDeleting}
-                    className="px-4 py-2 rounded-xl bg-zinc-800 text-xs text-gray-300 hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-zinc-800 text-base text-gray-300 hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleConfirmDeleteAccount}
                     disabled={isDeleting || deleteConfirmationInput !== 'QUERO_EXCLUIR_MINHA_CONTA'}
-                    className="px-4 py-2 rounded-xl bg-red-700 text-xs font-bold text-white hover:bg-red-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-4 py-2 rounded-xl bg-red-700 text-base font-bold text-white hover:bg-red-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {isDeleting ? 'Excluindo...' : 'Excluir Definitivamente'}
                   </button>
@@ -219,7 +219,7 @@ export const PrivacyPolicy: React.FC = () => {
                 brasilportalvip@gmail.com
               </a>.
             </p>
-            <p className="text-[11px] text-gray-400 leading-relaxed">
+            <p className="text-sm text-zinc-300 leading-relaxed">
               *Nota legal sobre retenção: Em caso de solicitação de exclusão, seus dados de identificação, perfil e diário espiritual serão imediatamente apagados de nossos servidores. Registros contábeis e fiscais de transações de crédito são retidos em formato anonimizado estritamente para o cumprimento de obrigações legais e regulatórias (Marco Civil da Internet, Lei nº 12.965/2014, e art. 16, I da LGPD).
             </p>
           </section>

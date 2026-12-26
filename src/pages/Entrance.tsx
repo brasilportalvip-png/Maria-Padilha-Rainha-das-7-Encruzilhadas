@@ -1,111 +1,54 @@
 import React from 'react';
-import SpecialTarotPlan from '../components/SpecialTarotPlan';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Sparkles, Shield, MessageCircle } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { MessageCircle, Shield } from 'lucide-react';
+import { PrimeiraPalavra } from '../components/PrimeiraPalavra';
+import { useApp } from '../contexts/AppContext';
 
+/** A porta: ela aparece, fala primeiro e faz a conta de quem chegou, antes de pedir cadastro. */
 export const Entrance: React.FC = () => {
+  const { user } = useApp();
   const navigate = useNavigate();
+  if (user) return <Navigate to="/chat" replace />;
+  const entrar = (dia?: string) => navigate('/auth?tab=register', { state: dia ? { nascimento: dia } : undefined });
 
   return (
-    <div id="mp_entrance_page" className="relative flex min-h-[calc(100vh-64px)] items-center justify-center overflow-hidden px-4 py-10 text-white">
-      <div className="absolute inset-0 bg-black/35" />
+    <div id="mp_entrance_page" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 lg:grid lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-14 lg:py-8">
+      <div className="relative mx-auto mt-4 w-44 min-[380px]:w-60 sm:w-80 lg:sticky lg:top-24 lg:mt-0 lg:w-full lg:max-w-[min(440px,64dvh)]">
+        <div aria-hidden="true" className="chama absolute -inset-6 rounded-t-full bg-carmim/40 blur-3xl" />
+        <img
+          src="/image/rainha.webp"
+          alt="Maria Padilha, Rainha das 7 Encruzilhadas, de coroa e vestido vermelho"
+          width={600}
+          height={600}
+          fetchPriority="high"
+          className="relative aspect-square w-full rounded-t-full border-2 border-ouro object-cover shadow-[0_30px_80px_rgba(0,0,0,0.9)] lg:aspect-[4/5]"
+        />
+        <div aria-hidden="true" className="absolute inset-x-0.5 bottom-0.5 h-1/4 bg-gradient-to-t from-black/90 to-transparent lg:hidden" />
+      </div>
 
-      <motion.div
-        id="mp_entrance_container"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.65 }}
-        className="relative z-10 w-full max-w-2xl overflow-hidden rounded-3xl border border-red-800/40 bg-black/78 p-6 text-center shadow-[0_0_45px_rgba(185,28,28,0.35)] backdrop-blur-xl md:p-10"
-      >
-        <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
-
-        <motion.div
-          id="mp_emblem"
-          animate={{ scale: [1, 1.03, 1] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          className="mx-auto mb-6 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-[#D4AF37] bg-black/70 shadow-[0_0_35px_rgba(212,175,55,0.45)]"
-        >
-         <img
-  src="/image/Maria Padilha Logo.png"
-  alt="Maria Padilha Rainha das 7 Encruzilhadas"
-  className="h-full w-full object-cover"
-/>
-        </motion.div>
-
-        <div className="mb-3 flex items-center justify-center gap-2 text-[#D4AF37]">
-          <Sparkles className="h-5 w-5" />
-          <span className="text-xs font-bold uppercase tracking-[0.25em]">
-            Portal Espiritual
-          </span>
-        </div>
-
-        <h1
-          id="mp_title"
-          className="bg-gradient-to-b from-white via-[#FDF5E6] to-[#D4AF37] bg-clip-text font-serif text-3xl font-extrabold leading-tight tracking-wide text-transparent md:text-5xl"
-        >
-          Maria Padilha
-          <br />
-          <span className="text-red-500">Rainha das 7 Encruzilhadas</span>
+      <div className="relative -mt-7 lg:mt-0">
+        <h1 id="mp_title" className="text-center font-titulo font-bold leading-[0.95] text-white drop-shadow-[0_3px_14px_#000] lg:text-left">
+          <span className="block whitespace-nowrap text-[clamp(2.4rem,12.4vw,4.5rem)] lg:text-[clamp(4rem,6.3vw,5.6rem)]">Maria Padilha</span>
+          <span className="mt-2 block text-[1.35rem] font-semibold text-ouro min-[380px]:text-2xl lg:text-4xl">Rainha das 7 Encruzilhadas</span>
         </h1>
 
-        <p id="mp_subtitle" className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-gray-200 md:text-base">
-          Converse diretamente com Maria Padilha sobre amor, caminhos, proteção,
-          espiritualidade, decisões e tudo que pesar no seu coração.
-        </p>
-
-        <div id="mp_feature_highlights" className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-red-800/35 bg-red-950/25 p-4">
-            <MessageCircle className="mx-auto mb-2 h-5 w-5 text-[#D4AF37]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              Conversa Direta
-            </h3>
-            <p className="mt-1 text-[11px] text-gray-400">
-              Sem menus grandes. Basta perguntar e receber orientação.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-red-800/35 bg-red-950/25 p-4">
-            <Shield className="mx-auto mb-2 h-5 w-5 text-[#D4AF37]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              Proteção do Portal
-            </h3>
-            <p className="mt-1 text-[11px] text-gray-400">
-              Ambiente com segurança, respeito, livre-arbítrio e acolhimento.
-            </p>
-          </div>
+        <div className="mt-4 rounded-3xl border border-ouro/40 bg-noite/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.85)] sm:p-7">
+          <PrimeiraPalavra onSeguir={entrar} />
         </div>
 
-        <div id="mp_entrance_actions" className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <button
-            id="btn_enter_faith"
-            onClick={() => navigate('/auth?tab=login')}
-            className="w-full rounded-2xl border border-[#D4AF37]/50 bg-red-700 px-8 py-3 text-sm font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(185,28,28,0.55)] transition-all hover:bg-red-600 sm:w-auto"
-          >
-            Entrar
-          </button>
-
-          <button
-            id="btn_consecrate_account"
-            onClick={() => navigate('/auth?tab=register')}
-            className="w-full rounded-2xl border-2 border-[#D4AF37] bg-black/40 px-8 py-3 text-sm font-bold uppercase tracking-wider text-[#D4AF37] transition-all hover:bg-white/5 sm:w-auto"
-          >
-            Criar Conta
-          </button>
+        <div id="mp_entrance_actions" className="mt-4 grid grid-cols-2 gap-3">
+          <Link id="btn_enter_faith" to="/auth?tab=login" className="grid min-h-[54px] place-items-center rounded-xl border border-zinc-400 bg-noite/90 text-lg font-bold text-white hover:border-white">Entrar</Link>
+          <button id="btn_consecrate_account" type="button" onClick={() => entrar()} className="min-h-[54px] rounded-xl border border-ouro bg-noite/90 text-lg font-bold text-ouro hover:bg-vinho cursor-pointer">Criar conta</button>
         </div>
 
-        <p className="mt-5 text-xs font-mono text-[#D4AF37]">
-          ✨ Ganhe 07 créditos grátis no cadastro. Cada pergunta ou consulta usa 5 créditos. ✨
-        </p>
-
-        {/* Plano Especial: jogo de tarot com profissional */}
-        <div className="mt-10 text-left"><SpecialTarotPlan /></div>
-
-        <div id="mp_disclaimer" className="mx-auto mt-7 max-w-lg border-t border-gray-800 pt-4 text-[11px] leading-normal text-gray-500">
-          Este ambiente respeita todas as crenças e oferece orientação espiritual
-          e oracular. Não substitui ajuda médica, psicológica, jurídica ou financeira.
+        <div className="mt-6 space-y-4 rounded-3xl bg-noite/90 p-5 text-base leading-relaxed text-zinc-100">
+          <p id="mp_subtitle" className="text-lg">Converse diretamente com Maria Padilha sobre amor, caminhos, proteção, espiritualidade, decisões e tudo que pesar no seu coração.</p>
+          <p className="flex gap-3"><MessageCircle className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Conversa direta.</strong> Sem menus grandes. Basta perguntar e receber orientação.</span></p>
+          <p className="flex gap-3"><Shield className="mt-0.5 h-6 w-6 shrink-0 text-ouro" /><span><strong className="text-white">Proteção do portal.</strong> Ambiente com segurança, respeito, livre-arbítrio e acolhimento.</span></p>
+          <p className="font-bold text-ouro">Ganhe 7 créditos no cadastro. Cada pergunta ou consulta usa 5 créditos.</p>
+          <p id="mp_disclaimer" className="border-t border-vinho-2 pt-4 text-zinc-300">Este ambiente respeita todas as crenças e oferece orientação espiritual e oracular. Não substitui ajuda médica, psicológica, jurídica ou financeira.</p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

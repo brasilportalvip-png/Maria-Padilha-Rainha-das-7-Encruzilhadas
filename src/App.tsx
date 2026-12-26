@@ -1,182 +1,120 @@
-import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppProvider, useApp } from './contexts/AppContext.js';
-import { BackgroundEffects } from './components/BackgroundEffects.js';
-import { Header } from './components/Header.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
+import { JanelaAgrado } from './components/JanelaAgrado.js';
+import { RecadosDela } from './components/RecadosDela.js';
 import { SpecialOrderReturn } from './components/SpecialTarotPlan.js';
-
-// Core Pages
-import { Entrance } from './pages/Entrance.js';
+import { BarraDeBaixo, Topo } from './components/Topo.js';
+import { horaDeAcolher, temaDe } from './data/caminhos.js';
 import { Auth } from './pages/Auth.js';
 import { Chat } from './pages/Chat.js';
-import { CreditsStore } from './pages/CreditsStore.js';
-import { AdminPanel } from './pages/AdminPanel.js';
-import { PrivacyPolicy } from './pages/PrivacyPolicy.js';
-import { TermsOfService } from './pages/TermsOfService.js';
+import { Entrance } from './pages/Entrance.js';
 
-// Lazy loaded feature pages (Code Splitting - Ponto 63)
-const Readings = lazy(() => import('./pages/Readings.js').then((m) => ({ default: m.Readings })));
-const PomboGiras = lazy(() => import('./pages/PomboGiras.js').then((m) => ({ default: m.PomboGiras })));
-const LoveCompatibility = lazy(() => import('./pages/LoveCompatibility.js').then((m) => ({ default: m.LoveCompatibility })));
+const Livro = lazy(() => import('./pages/Livro.js').then((m) => ({ default: m.Livro })));
+const Perfil = lazy(() => import('./pages/Perfil.js').then((m) => ({ default: m.Perfil })));
 const Diary = lazy(() => import('./pages/Diary.js').then((m) => ({ default: m.Diary })));
-const Library = lazy(() => import('./pages/Library.js').then((m) => ({ default: m.Library })));
-const Dashboard = lazy(() => import('./pages/Dashboard.js').then((m) => ({ default: m.Dashboard })));
+const CreditsStore = lazy(() => import('./pages/CreditsStore.js').then((m) => ({ default: m.CreditsStore })));
+const AdminPanel = lazy(() => import('./pages/AdminPanel.js').then((m) => ({ default: m.AdminPanel })));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy.js').then((m) => ({ default: m.PrivacyPolicy })));
+const TermsOfService = lazy(() => import('./pages/TermsOfService.js').then((m) => ({ default: m.TermsOfService })));
 
-const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useApp();
-  return user ? <>{children}</> : <Navigate to="/auth?tab=login" replace />;
+const Chegando = () => <div className="grid min-h-[60vh] place-items-center font-titulo text-2xl text-ouro">Só um instante…</div>;
+
+const Privada: React.FC<{ children: React.ReactNode; admin?: boolean }> = ({ children, admin }) => {
+  const { user, pronto } = useApp();
+  if (!pronto) return <Chegando />;
+  if (!user) return <Navigate to="/auth?tab=login" replace />;
+  return admin && user.role !== 'admin' ? <Navigate to="/chat" replace /> : <>{children}</>;
 };
 
-const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useApp();
-  const isAdmin = user && user.role === 'admin';
-  return user && isAdmin ? <>{children}</> : <Navigate to="/chat" replace />;
-};
+/** Endereços das telas antigas: tudo que elas faziam agora se pede na conversa. */
+const ANTIGAS = ['/dashboard', '/readings', '/pombagiras', '/compatibility', '/library'];
+/** Aqui ela não interrompe: cadastro, pagamento, painel e textos legais. */
+const SEM_RECADO = ['/auth', '/credits', '/admin', '/privacidade', '/termos', '/diary', '/perfil', '/livro'];
 
-function LoadingFallback() {
+function Rodape() {
+  const link = 'underline underline-offset-4 hover:text-ouro';
   return (
-    <div className="flex min-h-[50vh] items-center justify-center text-[#D4AF37] font-serif text-sm">
-      Canalizando frequências espirituais...
-    </div>
+    <footer className="border-t border-vinho-2/70 bg-noite/95 px-4 py-7 text-center text-base text-zinc-200">
+      <p className="font-titulo text-xl font-bold text-ouro">Reino de Maria Padilha Rainha das 7 Encruzilhadas</p>
+      <p className="mx-auto mt-1 max-w-xl">Orientação espiritual e interpretativa. Respeito irrestrito a todas as crenças e ao livre-arbítrio.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-3">
+        <Link to="/" className={link}>Início</Link>
+        <Link to="/privacidade" className={link}>Política de Privacidade (LGPD)</Link>
+        <Link to="/termos" className={link}>Termos de Uso</Link>
+        <a href="/excluir-conta" className={link}>Excluir conta</a>
+        <a href="mailto:brasilportalvip@gmail.com" className={link}>Contato e suporte</a>
+      </div>
+      <p className="mt-5 text-sm text-zinc-300">© {new Date().getFullYear()} Portal Vip Brasil. Todos os direitos reservados.</p>
+    </footer>
   );
 }
 
-function AppContent() {
-  const location = useLocation();
-  const isChat = location.pathname === '/chat';
+function Site() {
+  const { user, pronto, visita, agradoAberto, abrirAgrado, fecharAgrado, setRascunho } = useApp();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [respondendo, setRespondendo] = useState(false);
+  const nome = (user?.fullName || '').split(' ')[0];
+  // Na dor não se vende: quem falou de saúde, luto ou desespero não recebe oferta.
+  const assunto = visita.pergunta ? (horaDeAcolher(visita.pergunta) ? 'saude' : temaDe(visita.pergunta)) : undefined;
+
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Enquanto ela responde, nenhum recado aparece.
+  useEffect(() => {
+    const olho = new MutationObserver(() => setRespondendo(Boolean(document.querySelector('[data-testid=espera-dela]'))));
+    olho.observe(document.body, { childList: true, subtree: true });
+    return () => olho.disconnect();
+  }, []);
 
   return (
-    <div className="relative min-h-screen font-sans antialiased text-white selection:bg-red-800 selection:text-white flex flex-col justify-between overflow-x-hidden">
-      <BackgroundEffects />
-
-      {!isChat && <Header />}
-
-      <main className="relative z-10 w-full flex-1">
-        <Suspense fallback={<LoadingFallback />}>
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip pb-16 text-white antialiased selection:bg-carmim lg:pb-0">
+      <picture aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 select-none">
+        <source media="(max-width: 767px)" srcSet="/image/fundo-cel.webp" />
+        <img src="/image/fundo.webp" alt="" className="h-full w-full object-cover brightness-[0.6]" />
+      </picture>
+      <Topo />
+      <main className="relative w-full flex-1">
+        <Suspense fallback={<Chegando />}>
           <Routes>
-            <Route path="/" element={<Entrance />} />
+            <Route path="/" element={pronto ? <Entrance /> : <Chegando />} />
             <Route path="/auth" element={<Auth />} />
-
-            <Route
-              path="/chat"
-              element={
-                <PrivateRoute>
-                  <Chat />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/dashboard"
-              element={
-                <PrivateRoute>
-                  <Dashboard />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/readings"
-              element={
-                <PrivateRoute>
-                  <Readings />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/pombagiras"
-              element={
-                <PrivateRoute>
-                  <PomboGiras />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/compatibility"
-              element={
-                <PrivateRoute>
-                  <LoveCompatibility />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/diary"
-              element={
-                <PrivateRoute>
-                  <Diary />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/library"
-              element={
-                <PrivateRoute>
-                  <Library />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/credits"
-              element={
-                <PrivateRoute>
-                  <CreditsStore />
-                </PrivateRoute>
-              }
-            />
-
-            <Route
-              path="/admin"
-              element={
-                <AdminRoute>
-                  <AdminPanel />
-                </AdminRoute>
-              }
-            />
-
+            <Route path="/livro" element={<Livro />} />
+            <Route path="/chat" element={<Privada><Chat /></Privada>} />
+            <Route path="/perfil" element={<Privada><Perfil /></Privada>} />
+            <Route path="/diary" element={<Privada><Diary /></Privada>} />
+            <Route path="/credits" element={<Privada><CreditsStore /></Privada>} />
+            <Route path="/admin" element={<Privada admin><AdminPanel /></Privada>} />
             <Route path="/privacidade" element={<PrivacyPolicy />} />
             <Route path="/termos" element={<TermsOfService />} />
-
             <Route path="/login" element={<Navigate to="/auth?tab=login" replace />} />
+            {ANTIGAS.map((p) => <Route key={p} path={p} element={<Navigate to="/chat" replace />} />)}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </main>
+      {pathname !== '/chat' && <Rodape />}
+      <BarraDeBaixo />
 
+      <RecadosDela
+        pausado={!pronto || agradoAberto || respondendo || SEM_RECADO.some((p) => pathname.startsWith(p))}
+        nome={nome}
+        tema={assunto}
+        creditos={user?.credits}
+        respostas={visita.quantas}
+        visitante={!user}
+        onEscrever={(texto) => {
+          setRascunho(texto);
+          navigate('/chat');
+          requestAnimationFrame(() => document.getElementById('campo_pergunta')?.focus());
+        }}
+        onAgrado={abrirAgrado}
+        onRecarga={() => navigate('/credits')}
+      />
+      {agradoAberto && <JanelaAgrado nome={nome} tema={assunto} onFechar={fecharAgrado} />}
       {/* Volta do Mercado Pago do Plano Especial: envio do comprovante no WhatsApp */}
       <SpecialOrderReturn />
-
-      {!isChat && (
-        <footer className="relative z-20 border-t border-red-950/60 bg-black/90 py-8 px-4 text-center text-xs text-gray-400">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col items-center md:items-start">
-              <span className="font-serif text-sm text-[#D4AF37] font-bold">
-                Reino de Maria Padilha Rainha das 7 Encruzilhadas
-              </span>
-              <p className="text-[11px] text-gray-400 mt-1 max-w-md">
-                Orientação espiritual e interpretativa. Respeito irrestrito a todas as crenças e ao livre-arbítrio.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-6 text-xs text-gray-300">
-              <Link to="/" className="hover:text-[#D4AF37] transition-colors">Início</Link>
-              <Link to="/privacidade" className="hover:text-[#D4AF37] transition-colors">Política de Privacidade (LGPD)</Link>
-              <Link to="/termos" className="hover:text-[#D4AF37] transition-colors">Termos de Uso</Link>
-              <a href="/excluir-conta" className="hover:text-[#D4AF37] transition-colors">Excluir conta</a>
-              <a href="mailto:brasilportalvip@gmail.com" className="hover:text-[#D4AF37] transition-colors">Contato & Suporte</a>
-            </div>
-          </div>
-
-          <div className="mt-6 border-t border-zinc-900 pt-4 text-[10px] text-gray-400">
-            © {new Date().getFullYear()} Portal Vip Brasil. Todos os direitos reservados.
-          </div>
-        </footer>
-      )}
     </div>
   );
 }
@@ -185,9 +123,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AppProvider>
-        <BrowserRouter>
-          <AppContent />
-        </BrowserRouter>
+        <BrowserRouter><Site /></BrowserRouter>
       </AppProvider>
     </ErrorBoundary>
   );

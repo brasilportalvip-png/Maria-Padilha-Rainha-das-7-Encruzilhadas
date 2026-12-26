@@ -1,11 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { calculateAstrology } from '../src/oraculos/astrologyEngine.js';
-import { calculateLoveSynastry } from '../src/oraculos/loveSynastryEngine.js';
 import { parseAndValidateDate } from '../src/utils/dateNormalizer.js';
 import { debitCredits, refundCredits } from '../serverlib/services/creditService.js';
 import { firestore } from '../serverlib/_firebaseAdmin.js';
 import registerHandler from '../api/register.js';
-import loveCompatibilityHandler from '../api/love-compatibility.js';
 
 describe('Auditoria Técnica Final e Regressões Obrigatórias de Produção (Item 11)', () => {
   it('1. Hora null nunca vira 12:00 ou horário fictício em nenhum cálculo astrológico ou lunar', () => {
@@ -51,24 +49,6 @@ describe('Auditoria Técnica Final e Regressões Obrigatórias de Produção (It
     await registerHandler(mockReq, mockRes);
     expect(statusCode).toBe(400);
     expect(jsonResponse?.error).toMatch(/Dia inválido|Data de nascimento/);
-  });
-
-  it('3. Pessoa 1 vem exclusivamente do banco autenticado e Pessoa 2 aceita hora null', () => {
-    const report = calculateLoveSynastry({
-      name1: 'Consulente Autenticado no Banco',
-      birthDate1: '1985-04-12',
-      birthTime1: '10:15',
-      name2: 'Pessoa Amada Consultada',
-      birthDate2: '1990-11-20',
-      birthTime2: null, // hora opcional/null
-    });
-
-    expect(report.person1.name).toBe('Consulente Autenticado no Banco');
-    expect(report.person2.name).toBe('Pessoa Amada Consultada');
-    expect(report.person2.astrology.hourKnown).toBe(false);
-    expect(report.person2.astrology.planetaryHourRuler).toBeNull();
-    // Exatamente UM sorteio de Tarot sagrado de 3 cartas é produzido
-    expect(report.tarotSpread).toHaveLength(3);
   });
 
   it('4. Retry com mesma idempotencyKey resulta em uma única cobrança de 5 créditos', async () => {
@@ -157,14 +137,5 @@ describe('Auditoria Técnica Final e Regressões Obrigatórias de Produção (It
     const astro = calculateAstrology('1995-09-20', null);
     expect(prohibitedRegex.test(astro.cosmicAdvice)).toBe(false);
     expect(prohibitedRegex.test(astro.lunarPhaseDescription)).toBe(false);
-
-    const synastry = calculateLoveSynastry({
-      name1: 'Maria Solteira',
-      birthDate1: '1992-06-15',
-      name2: 'Carlos Solteiro',
-      birthDate2: '1990-10-10',
-    });
-    expect(prohibitedRegex.test(synastry.elementalDynamic.description)).toBe(false);
-    expect(prohibitedRegex.test(synastry.cabalisticAlignment.pillarDynamic)).toBe(false);
   });
 });

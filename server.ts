@@ -5,7 +5,7 @@ import { createServer as createViteServer } from 'vite';
 
 // Canonical API Handlers (Single Source of Truth)
 import chatHandler from './api/chat.js';
-import readingHandler from './api/reading.js';
+import ragHandler from './api/rag.js';
 import registerHandler from './api/register.js';
 import createPaymentHandler from './api/create-payment.js';
 import specialPaymentHandler from './api/special-payment.js';
@@ -14,14 +14,16 @@ import mercadopagoWebhookHandler from './api/mercadopago-webhook.js';
 import adminHandler from './api/admin.js';
 import accountHandler from './api/account.js';
 import healthHandler from './api/health.js';
-import loveCompatibilityHandler from './api/love-compatibility.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '1mb' }));
+// O Cérebro recebe partes grandes do livro; o resto do site, não.
+const lerJson = express.json({ limit: '1mb' });
+const lerLivro = express.json({ limit: '4.5mb' });
+app.use((req, res, next) => (req.path === '/api/rag' ? lerLivro : lerJson)(req, res, next));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // No-store cache control for dynamic API endpoints
@@ -35,7 +37,7 @@ app.all('/api/health', (req, res) => healthHandler(req as any, res as any));
 
 // Private & Core API Routes
 app.all('/api/chat', (req, res) => chatHandler(req as any, res as any));
-app.all('/api/reading', (req, res) => readingHandler(req as any, res as any));
+app.all('/api/rag', (req, res) => ragHandler(req as any, res as any));
 app.all('/api/register', (req, res) => registerHandler(req as any, res as any));
 app.all('/api/create-payment', (req, res) => createPaymentHandler(req as any, res as any));
 app.all('/api/special-payment', (req, res) => specialPaymentHandler(req as any, res as any));
@@ -43,7 +45,6 @@ app.all('/api/special-order', (req, res) => specialOrderHandler(req as any, res 
 app.all('/api/mercadopago-webhook', (req, res) => mercadopagoWebhookHandler(req as any, res as any));
 app.all('/api/admin', (req, res) => adminHandler(req as any, res as any));
 app.all('/api/account', (req, res) => accountHandler(req as any, res as any));
-app.all('/api/love-compatibility', (req, res) => loveCompatibilityHandler(req as any, res as any));
 
 // Vite Middleware & SPA Static Serving
 async function startServer() {

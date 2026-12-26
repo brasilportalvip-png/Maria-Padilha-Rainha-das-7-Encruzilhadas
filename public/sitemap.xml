@@ -6,6 +6,11 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://maria-padilha-rainha-das-7-encruzil.vercel.app/livro</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://maria-padilha-rainha-das-7-encruzil.vercel.app/privacidade</loc>
     <lastmod>2026-06-01</lastmod>
     <changefreq>monthly</changefreq>

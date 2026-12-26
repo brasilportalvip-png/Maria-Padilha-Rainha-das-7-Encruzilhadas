@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { CampoDeData } from '../components/PrimeiraPalavra.js';
 import { useApp } from '../contexts/AppContext.js';
 import { motion } from 'motion/react';
 import {
@@ -30,7 +31,7 @@ export const Auth: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [birthDate, setBirthDate] = useState('');
+  const [birthDate, setBirthDate] = useState<string>((useLocation().state as { nascimento?: string } | null)?.nascimento || '');
   const [birthTime, setBirthTime] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,6 +77,11 @@ export const Auth: React.FC = () => {
 
     if (phone.replace(/\D/g, '').length < 8) {
       setErrorMsg('Por favor, informe um telefone válido com DDD.');
+      return;
+    }
+
+    if (!birthDate) {
+      setErrorMsg('Confira a data de nascimento: dia, mês e ano com quatro números.');
       return;
     }
 
@@ -139,31 +145,31 @@ export const Auth: React.FC = () => {
         transition={{ duration: 0.4 }}
         className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-black/85 p-6 md:p-8 backdrop-blur-md shadow-[0_0_35px_rgba(139,0,0,0.25)]"
       >
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-[#D4AF37] to-red-650" />
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-[#D4AF37] to-red-700" />
 
         <div className="mb-6 text-center flex flex-col items-center">
           <img
-            src="/image/Maria Padilha Logo.png"
+            src="/image/rainha.webp"
             alt="Maria Padilha Rainha das 7 Encruzilhadas"
-            className="w-16 h-16 object-cover rounded-full border border-[#D4AF37]/50 shadow-[0_0_15px_rgba(212,175,55,0.3)] mb-2"
+            className="w-28 h-28 object-cover rounded-full border border-[#D4AF37]/50 shadow-[0_0_15px_rgba(212,175,55,0.3)] mb-2"
           />
           <h2 className="font-serif text-2xl font-bold tracking-wider text-[#D4AF37] mt-1">
             Consagração de Acesso
           </h2>
-          <p className="text-xs text-gray-400 font-sans">
+          <p className="text-base text-zinc-300 font-sans">
             Ambiente espiritual protegido. Seus dados natais permanecem sob sigilo.
           </p>
         </div>
 
         {errorMsg && (
-          <div id="auth_error_alert" className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/50 bg-red-950/40 p-3 text-xs text-red-300">
+          <div id="auth_error_alert" className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/50 bg-red-950/40 p-3 text-base text-red-300">
             <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div id="auth_success_alert" className="mb-4 flex items-center gap-2 rounded-lg border border-green-500/50 bg-green-950/40 p-3 text-xs text-green-300">
+          <div id="auth_success_alert" className="mb-4 flex items-center gap-2 rounded-lg border border-green-500/50 bg-green-950/40 p-3 text-base text-green-300">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-green-400" />
             <span>{successMsg}</span>
           </div>
@@ -174,10 +180,10 @@ export const Auth: React.FC = () => {
             id="tab_login_trigger"
             type="button"
             onClick={() => { setActiveTab('login'); setErrorMsg(''); setSuccessMsg(''); }}
-            className={`flex-1 pb-2.5 text-center text-sm font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`flex-1 pb-2.5 text-center text-sm font-semibold transition-all cursor-pointer ${
               activeTab === 'login'
                 ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-gray-400 hover:text-white'
+                : 'text-zinc-300 hover:text-white'
             }`}
           >
             Entrar
@@ -187,10 +193,10 @@ export const Auth: React.FC = () => {
             id="tab_register_trigger"
             type="button"
             onClick={() => { setActiveTab('register'); setErrorMsg(''); setSuccessMsg(''); }}
-            className={`flex-1 pb-2.5 text-center text-sm font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`flex-1 pb-2.5 text-center text-sm font-semibold transition-all cursor-pointer ${
               activeTab === 'register'
                 ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-gray-400 hover:text-white'
+                : 'text-zinc-300 hover:text-white'
             }`}
           >
             Criar Conta
@@ -200,50 +206,50 @@ export const Auth: React.FC = () => {
         {activeTab === 'login' ? (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
-              <label htmlFor="login_email_input" className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">
+              <label htmlFor="login_email_input" className="block text-base font-semibold text-gray-300 mb-1">
                 E-mail Cadastrado
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
+                <Mail className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                 <input
                   id="login_email_input"
                   type="email"
                   placeholder="seuemail@exemplo.com"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full rounded-md border border-gray-800 bg-gray-950 pl-10 pr-4 py-2 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-4 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="login_password_input" className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">
+              <label htmlFor="login_password_input" className="block text-base font-semibold text-gray-300 mb-1">
                 Senha Secreta
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
+                <Lock className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                 <input
                   id="login_password_input"
                   type={showLoginPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full rounded-md border border-gray-800 bg-gray-950 pl-10 pr-11 py-2 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-11 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowLoginPassword(!showLoginPassword)}
-                  className="absolute right-3 top-2 text-gray-400 hover:text-white cursor-pointer"
+                  className="absolute right-1 top-1 grid h-11 w-11 place-items-center text-zinc-300 hover:text-white cursor-pointer"
                   aria-label={showLoginPassword ? 'Ocultar senha' : 'Ver senha'}
                 >
-                  {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-end text-xs">
+            <div className="flex items-center justify-end text-base">
               <button
                 id="btn_forgot_password"
                 type="button"
@@ -258,45 +264,45 @@ export const Auth: React.FC = () => {
               id="btn_login_submit"
               type="submit"
               disabled={isAuthenticating}
-              className="w-full rounded-md bg-gradient-to-r from-red-800 to-red-650 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-[0_0_15px_rgba(139,0,0,0.3)] disabled:opacity-50"
+              className="min-h-[56px] w-full rounded-xl bg-carmim px-3 text-lg font-extrabold text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-[0_0_15px_rgba(139,0,0,0.3)] disabled:opacity-50"
             >
               {isAuthenticating ? 'Entrando no Reino...' : 'Acessar o Reino'}
             </button>
           </form>
         ) : (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 max-h-[75dvh] sm:max-h-none overflow-y-auto sm:overflow-visible pr-1">
+          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 ">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg_name_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+                <label htmlFor="reg_name_input" className="block text-base font-semibold text-zinc-100 mb-1">
                   Nome Completo de Solteiro
                 </label>
                 <div className="relative">
-                  <User className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                  <User className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                   <input
                     id="reg_name_input"
                     type="text"
                     placeholder="Nome completo de solteiro"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-3 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="reg_email_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+                <label htmlFor="reg_email_input" className="block text-base font-semibold text-zinc-100 mb-1">
                   E-mail
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                  <Mail className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                   <input
                     id="reg_email_input"
                     type="email"
                     placeholder="exemplo@mail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-3 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                     required
                   />
                 </div>
@@ -305,108 +311,106 @@ export const Auth: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg_phone_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+                <label htmlFor="reg_phone_input" className="block text-base font-semibold text-zinc-100 mb-1">
                   Telefone / WhatsApp
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                  <Phone className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                   <input
                     id="reg_phone_input"
                     type="tel"
                     placeholder="(11) 99999-9999"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-3 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="reg_birthdate_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
-                  Data de Nascimento Exata (Obrigatória)
+                <label htmlFor="reg_birthdate_input" className="block text-base font-semibold text-zinc-100 mb-1">
+                  Data de nascimento
                 </label>
                 <div className="relative">
-                  <Calendar className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
-                  <input
+                  <Calendar className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
+                  <CampoDeData
                     id="reg_birthdate_input"
-                    type="date"
                     value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                    required
+                    onChange={setBirthDate}
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-3 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg_birthtime_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+              <label htmlFor="reg_birthtime_input" className="block text-base font-semibold text-zinc-100 mb-1">
                 Hora de Nascimento
               </label>
               <div className="relative">
-                <Clock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                <Clock className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                 <input
                   id="reg_birthtime_input"
                   type="time"
                   value={birthTime}
                   onChange={(e) => setBirthTime(e.target.value)}
-                  className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-3 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                 />
               </div>
-              <span className="text-[10px] text-gray-400 block mt-1">
+              <span className="text-sm text-zinc-300 block mt-1">
                 Hora de nascimento — opcional, informe somente se souber.
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg_password_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+                <label htmlFor="reg_password_input" className="block text-base font-semibold text-zinc-100 mb-1">
                   Senha (mínimo 8 caracteres)
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                  <Lock className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                   <input
                     id="reg_password_input"
                     type={showRegisterPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-10 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-10 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                     minLength={8}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                    className="absolute right-2.5 top-1.5 text-gray-400 hover:text-white cursor-pointer"
+                    className="absolute right-1 top-1 grid h-11 w-11 place-items-center text-zinc-300 hover:text-white cursor-pointer"
                   >
-                    {showRegisterPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showRegisterPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="reg_confirmpassword_input" className="block text-[10px] font-semibold uppercase tracking-wider text-gray-300 mb-0.5">
+                <label htmlFor="reg_confirmpassword_input" className="block text-base font-semibold text-zinc-100 mb-1">
                   Confirmar Senha
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-500" />
+                  <Lock className="absolute left-3.5 top-4 h-5 w-5 text-zinc-300" />
                   <input
                     id="reg_confirmpassword_input"
                     type={showConfirmPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-md border border-gray-800 bg-gray-950 pl-8 pr-10 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="w-full rounded-xl border-2 border-vinho-2 bg-black pl-11 pr-10 min-h-[52px] text-lg text-white focus:border-[#D4AF37] focus:outline-none"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-2.5 top-1.5 text-gray-400 hover:text-white cursor-pointer"
+                    className="absolute right-1 top-1 grid h-11 w-11 place-items-center text-zinc-300 hover:text-white cursor-pointer"
                   >
-                    {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
               </div>
@@ -416,10 +420,13 @@ export const Auth: React.FC = () => {
               id="btn_register_submit"
               type="submit"
               disabled={isAuthenticating}
-              className="w-full rounded-md bg-gradient-to-r from-red-800 to-red-650 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-[0_0_15px_rgba(139,0,0,0.3)] disabled:opacity-50"
+              className="min-h-[56px] w-full rounded-xl bg-carmim px-3 text-lg font-extrabold text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-[0_0_15px_rgba(139,0,0,0.3)] disabled:opacity-50"
             >
-              {isAuthenticating ? 'Consagrando Cadastro...' : 'Consagrar Cadastro (Ganhe 07 Créditos)'}
+              {isAuthenticating ? 'Consagrando Cadastro...' : 'Criar conta e ganhar 7 créditos'}
             </button>
+            <p className="text-center text-base leading-snug text-zinc-200">
+              Ao criar a conta, você declara ter 18 anos ou mais e aceita os <Link to="/termos" className="text-ouro underline">Termos de Uso</Link> e a <Link to="/privacidade" className="text-ouro underline">Política de Privacidade</Link>.
+            </p>
           </form>
         )}
       </motion.div>
@@ -432,8 +439,8 @@ export const Auth: React.FC = () => {
               <KeyRound className="w-5 h-5" />
               <h3 className="font-serif text-base font-bold">Recuperação de Senha</h3>
             </div>
-            <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-              Informe seu e-mail cadastrado para receber o link oficial de redefinição de senha enviado pelo Firebase.
+            <p className="text-base text-zinc-300 mb-4 leading-relaxed">
+              Informe seu e-mail cadastrado para receber o link oficial de redefinição de senha.
             </p>
             <form onSubmit={handlePasswordReset} className="space-y-4">
               <div>
@@ -442,7 +449,7 @@ export const Auth: React.FC = () => {
                   placeholder="seuemail@exemplo.com"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  className="w-full rounded-md border border-zinc-800 bg-black px-3 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                  className="w-full rounded-md border border-zinc-800 bg-black px-3 py-2 text-base text-white focus:border-[#D4AF37] focus:outline-none"
                   required
                 />
               </div>
@@ -450,14 +457,14 @@ export const Auth: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowResetModal(false)}
-                  className="px-3 py-1.5 rounded-md border border-zinc-800 text-xs text-gray-300 hover:text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-md border border-zinc-800 text-base text-gray-300 hover:text-white cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isResetting}
-                  className="px-4 py-1.5 rounded-md bg-[#D4AF37] text-black font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-md bg-[#D4AF37] text-black font-bold text-base hover:opacity-90 cursor-pointer disabled:opacity-50"
                 >
                   {isResetting ? 'Enviando...' : 'Enviar Link'}
                 </button>

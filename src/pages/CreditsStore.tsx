@@ -97,19 +97,19 @@ export const CreditsStore: React.FC = () => {
   return (
     <div id="mp_store_portal" className="mx-auto max-w-5xl px-4 py-8 text-white">
       <div className="mb-8 text-center">
-        <Coins className="mx-auto mb-2 h-10 w-10 animate-bounce text-[#D4AF37]" />
+        <Coins className="mx-auto mb-2 h-10 w-10 text-[#D4AF37]" />
 
         <h2 className="bg-gradient-to-b from-white to-[#D4AF37] bg-clip-text font-serif text-2xl font-extrabold tracking-wide text-transparent md:text-4xl">
-          Comprar Créditos
+          Recarga
         </h2>
 
-        <p className="mx-auto mt-2 max-w-xl text-xs text-gray-300 md:text-sm">
+        <p className="mx-auto mt-2 max-w-xl text-base text-gray-300 md:text-sm">
           Escolha um plano e finalize o pagamento no checkout oficial do Mercado Pago.
           Cada pergunta/consulta oracular consome 5 créditos.
         </p>
 
         {user && (
-          <div className="mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-black/70 px-4 py-2 text-xs">
+          <div className="mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-black/70 px-4 py-2 text-base">
             <Coins className="h-4 w-4 text-[#D4AF37]" />
             <span className="text-gray-300">Saldo atual:</span>
             <strong className="text-[#D4AF37]">{user.credits} créditos</strong>
@@ -118,7 +118,7 @@ export const CreditsStore: React.FC = () => {
 
         {feedback && (
           <div
-            className={`mx-auto mt-4 max-w-md rounded-xl p-3 text-xs ${
+            className={`mx-auto mt-4 max-w-md rounded-xl p-3 text-base ${
               feedback.type === 'error'
                 ? 'border border-red-800 bg-red-950/60 text-red-200'
                 : 'border border-green-800 bg-green-950/60 text-green-200'
@@ -137,7 +137,7 @@ export const CreditsStore: React.FC = () => {
             className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-800 bg-black/70 p-6 shadow-md transition-all hover:border-[#D4AF37]/60 hover:shadow-[0_0_25px_rgba(212,175,55,0.18)]"
           >
             {plan.badge && (
-              <span className="absolute right-4 top-3 rounded-full bg-gradient-to-r from-yellow-500 to-[#D4AF37] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase text-black shadow">
+              <span className="absolute right-4 top-3 rounded-full bg-gradient-to-r from-yellow-500 to-[#D4AF37] px-2.5 py-0.5 text-sm font-bold uppercase text-black shadow">
                 {plan.badge}
               </span>
             )}
@@ -148,11 +148,11 @@ export const CreditsStore: React.FC = () => {
               </h4>
 
               <div className="my-4 flex items-baseline gap-1">
-                <span className="font-mono text-[10px] text-gray-400">R$</span>
+                <span className="text-sm text-zinc-300">R$</span>
                 <span className="text-4xl font-extrabold text-white">
                   {plan.price.toFixed(0)}
                 </span>
-                <span className="font-mono text-xs text-gray-400">,00</span>
+                <span className="text-base text-zinc-300">,00</span>
               </div>
 
               <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-900/20 bg-red-950/20 px-3 py-3">
@@ -161,13 +161,13 @@ export const CreditsStore: React.FC = () => {
                   <span className="block text-sm font-bold text-[#D4AF37]">
                     {plan.credits} créditos
                   </span>
-                  <span className="block font-mono text-[9px] text-gray-400">
-                    Aproximadamente R$ {(plan.price / plan.credits).toFixed(2)} por crédito
+                  <span className="block text-sm text-zinc-300">
+                    {Math.floor(plan.credits / 5)} consultas
                   </span>
                 </div>
               </div>
 
-              <ul className="space-y-2 border-t border-gray-900 pt-3 text-[11px] text-gray-300">
+              <ul className="space-y-2 border-t border-gray-900 pt-3 text-sm text-gray-300">
                 <li className="flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-green-500" />
                   Conversa direta com Maria Padilha
@@ -192,7 +192,7 @@ export const CreditsStore: React.FC = () => {
               type="button"
               onClick={() => handleOpenPayment(plan)}
               disabled={isProcessing}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-gradient-to-r from-red-800 to-red-700 px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-white shadow transition-all hover:from-red-700 hover:to-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-gradient-to-r from-red-800 to-red-700 px-3 py-3 text-center text-base font-bold uppercase tracking-wider text-white shadow transition-all hover:from-red-700 hover:to-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isProcessing && processingPlanId === plan.id ? (
                 <>
@@ -212,13 +212,13 @@ export const CreditsStore: React.FC = () => {
 
       <div className="mx-auto flex max-w-2xl items-center gap-3.5 rounded-xl border border-gray-900 bg-gray-950/50 p-4">
         <ShieldCheck className="h-8 w-8 shrink-0 text-green-500" />
-        <div className="text-left text-xs leading-normal">
+        <div className="text-left text-base leading-normal">
           <h5 className="font-bold text-white">
             Checkout oficial Mercado Pago
           </h5>
-          <p className="mt-0.5 text-[11px] text-gray-400">
-            O pagamento será finalizado fora do app, no ambiente seguro do Mercado Pago.
-            Após aprovação, os créditos precisam ser liberados pela confirmação do pagamento no backend/webhook.
+          <p className="mt-0.5 text-sm text-zinc-300">
+            O pagamento é feito no ambiente seguro do Mercado Pago.
+            Assim que o pagamento é aprovado, os créditos entram na sua conta.
           </p>
         </div>
       </div>

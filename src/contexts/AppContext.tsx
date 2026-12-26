@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { UserProfile, ReadingHistory, DiaryEntry } from '../types/spiritual.js';
+import type { UserProfile, DiaryEntry } from '../types/spiritual.js';
+import type { PerfilNatal } from '../../serverlib/pessoa.js';
+import type { Fala } from '../data/caminhos.js';
+import { falasDasLeituras } from '../data/falas.js';
 import { auth, db } from '../firebase/firebase.js';
 import {
   signInWithEmailAndPassword,
@@ -11,7 +14,23 @@ import { collection, doc, getDoc, setDoc, query, where, getDocs, deleteDoc } fro
 
 interface AppContextType {
   user: UserProfile | null;
-  history: ReadingHistory[];
+  /** A sessão já foi conferida: antes disso não se manda ninguém para o login. */
+  pronto: boolean;
+  /** Tudo que a pessoa perguntou e ouviu, na ordem. */
+  falas: Fala[];
+  falasProntas: boolean;
+  juntarFalas: (novas: Fala[]) => void;
+  /** A conta do nascimento; indefinida enquanto é feita, nula quando falta a data. */
+  natal: PerfilNatal | null | undefined;
+  /** Respostas que chegaram nesta visita: os recados falam do assunto da última. */
+  visita: { quantas: number; ultima?: string; pergunta?: string };
+  contarResposta: (id: string, pergunta: string) => void;
+  agradoAberto: boolean;
+  abrirAgrado: () => void;
+  fecharAgrado: () => void;
+  /** O que está escrito no campo da conversa: os recados e os caminhos escrevem aqui. */
+  rascunho: string;
+  setRascunho: (texto: string) => void;
   diary: DiaryEntry[];
   isAuthenticating: boolean;
   register: (data: {
@@ -29,7 +48,6 @@ interface AppContextType {
   getAuthToken: () => Promise<string>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   setUserCredits: (credits: number) => void;
-  addHistoryItem: (item: ReadingHistory) => void;
   addDiaryEntry: (title: string, content: string, category: DiaryEntry['category']) => Promise<void>;
   deleteDiaryEntry: (id: string) => Promise<void>;
 }
@@ -38,7 +56,27 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [history, setHistory] = useState<ReadingHistory[]>([]);
+  const [pronto, setPronto] = useState(false);
+  const [falas, setFalas] = useState<Fala[]>([]);
+  const [falasProntas, setFalasProntas] = useState(false);
+  const [natal, setNatal] = useState<PerfilNatal | null | undefined>(undefined);
+  const [visita, setVisita] = useState<AppContextType['visita']>({ quantas: 0 });
+  const [agradoAberto, setAgradoAberto] = useState(false);
+  const [rascunho, setRascunho] = useState('');
+  const juntarFalas = useCallback((novas: Fala[]) => setFalas((antes) => [...antes.filter((f) => !novas.some((n) => n.id === f.id)), ...novas]), []);
+  const contarResposta = useCallback((ultima: string, pergunta: string) => setVisita((v) => ({ quantas: v.quantas + 1, ultima, pergunta })), []);
+  const abrirAgrado = useCallback(() => setAgradoAberto(true), []);
+  const fecharAgrado = useCallback(() => setAgradoAberto(false), []);
+  const esquecer = () => { setUser(null); setFalas([]); setFalasProntas(false); setNatal(undefined); setVisita({ quantas: 0 }); setRascunho(''); setDiary([]); };
+
+  // A conta do nascimento é feita aqui no aparelho, com a mesma régua do servidor.
+  useEffect(() => {
+    if (!user) return;
+    if (!user.birthDate) { setNatal(null); return; }
+    let vale = true;
+    import('../../serverlib/pessoa.js').then(({ perfilNatal }) => perfilNatal(user.fullName, user.birthDate, user.birthTime)).catch(() => null).then((n) => { if (vale) setNatal(n); });
+    return () => { vale = false; };
+  }, [user?.uid, user?.fullName, user?.birthDate, user?.birthTime]);
   const [diary, setDiary] = useState<DiaryEntry[]>([]);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
 
@@ -78,6 +116,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (snap.exists()) {
             const profile = snap.data() as UserProfile;
             setUser(profile);
+            setPronto(true);
             loadUserData(profile.uid);
             return;
           }
@@ -85,10 +124,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.warn('[AppContext] Firestore getDoc failed on auth state change:', err);
         }
       } else {
-        setUser(null);
-        setHistory([]);
-        setDiary([]);
+        esquecer();
       }
+      setPronto(true);
     });
 
     return () => unsubscribe();
@@ -103,28 +141,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 1. Load History exclusively from authoritative database
     try {
-      const histSnap = await getDocs(query(collection(db, 'readings'), where('uid', '==', uid)));
-      if (!histSnap.empty) {
-        const list: ReadingHistory[] = histSnap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            userId: uid,
-            type: data.oracleType || 'tarot',
-            title: `Consulta de ${data.oracleType || 'Oráculo'}`,
-            date: data.createdAt || new Date().toISOString(),
-            content: data.interpretationHtml,
-            creditsUsed: data.creditCost || 1,
-            readingRecord: data as any,
-          };
-        });
-        setHistory(list);
-      } else {
-        setHistory([]);
-      }
+      const guardadas = await getDocs(query(collection(db, 'readings'), where('uid', '==', uid)));
+      setFalas(falasDasLeituras(guardadas.docs.map((d) => d.data())));
     } catch {
-      setHistory([]);
+      setFalas([]);
     }
+    setFalasProntas(true);
 
     // 2. Load Diary exclusively from authoritative database
     try {
@@ -225,9 +247,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn('Sign out warning:', e);
     }
-    setUser(null);
-    setHistory([]);
-    setDiary([]);
+    esquecer();
   };
 
   const resetPassword = async (email: string): Promise<void> => {
@@ -236,14 +256,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setUserCredits = (credits: number) => {
-    if (!user) return;
-    const updated = { ...user, credits };
-    setUser(updated);
-  };
-
-  const addHistoryItem = (item: ReadingHistory) => {
-    const nextHistory = [item, ...history];
-    setHistory(nextHistory);
+    setUser((u) => (u ? { ...u, credits } : u));
   };
 
   const addDiaryEntry = async (title: string, content: string, category: DiaryEntry['category']) => {
@@ -285,7 +298,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         user,
-        history,
+        pronto,
+        falas,
+        falasProntas,
+        juntarFalas,
+        natal,
+        visita,
+        contarResposta,
+        agradoAberto,
+        abrirAgrado,
+        fecharAgrado,
+        rascunho,
+        setRascunho,
         diary,
         isAuthenticating,
         register,
@@ -295,7 +319,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getAuthToken,
         apiFetch,
         setUserCredits,
-        addHistoryItem,
         addDiaryEntry,
         deleteDiaryEntry,
       }}

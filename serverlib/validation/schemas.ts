@@ -7,37 +7,10 @@ export const ChatMessageSchema = z.object({
   message: z.string().min(1, 'Mensagem não pode ser vazia').max(2000, 'Mensagem muito longa (máximo 2000 caracteres)'),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
-    text: z.string().max(4000)
+    text: z.string().max(12000)
   })).max(20).optional().default([]),
   pomboGiraName: z.string().max(100).optional().default('Maria Padilha Rainha das 7 Encruzilhadas'),
   idempotencyKey: z.string().max(100).optional(),
-});
-
-export const OracleReadingRequestSchema = z.object({
-  type: z.enum([
-    'odu',
-    'buzios',
-    'tarot',
-    'numerology',
-    'cabala',
-    'astrology',
-    'premium_complete'
-  ]),
-  question: z.string().max(2000).optional(),
-  userData: z.object({
-    fullName: z.string().min(2).max(150),
-    birthDate: z.string().regex(dateRegex, 'Data de nascimento inválida (use AAAA-MM-DD ou DD/MM/AAAA)'),
-    birthTime: z.string().regex(timeRegex, 'Horário inválido (use HH:mm)').optional().or(z.literal('')).nullable(),
-    timezone: z.string().max(50).optional().default('America/Sao_Paulo'),
-  }).optional(),
-  specificName: z.string().max(150).optional(),
-  specificDate: z.string().regex(dateRegex, 'Data de nascimento da pessoa inválida').optional().or(z.literal('')),
-  specificTime: z.string().regex(timeRegex, 'Horário da pessoa inválido (use HH:mm)').optional().or(z.literal('')).nullable(),
-  participantRelation: z.string().max(100).optional(),
-  relationshipContext: z.string().max(100).optional(),
-  participantRole: z.string().max(100).optional(),
-  idempotencyKey: z.string().max(100).optional(),
-  readingId: z.string().max(100).optional(),
 });
 
 export const RegisterRequestSchema = z.object({
