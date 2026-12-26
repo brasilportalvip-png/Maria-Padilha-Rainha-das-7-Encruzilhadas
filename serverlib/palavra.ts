@@ -5,7 +5,7 @@ import { falasDasLeituras } from '../src/data/falas.js';
 import type { NatalData, OracleRawResult, OracleReadingRecord, UserProfile } from '../src/types/spiritual.js';
 import { firestore } from './_firebaseAdmin.js';
 import { abrirMesa, lerComLivro } from './leitura.js';
-import { perfilNatal } from './pessoa.js';
+import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
 import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
 import { getGeminiClient } from './services/geminiService.js';
@@ -41,8 +41,7 @@ export function dadosDaOutraPessoa(pergunta: string, nascimentoDela: string): st
   if (!data) return '';
   const nascimento = data[4] ? `${data[4]}-${data[5]}-${data[6]}` : `${data[3]}-${data[2].padStart(2, '0')}-${data[1].padStart(2, '0')}`;
   if (nascimento === nascimentoDela) return '';
-  const semChamado = pergunta.replace(/maria padilha/gi, ' ');
-  const nome = (semChamado.match(/nome[^:\n]{0,25}:\s*([^\n\r,;]+)/i)?.[1] || semChamado.match(/\p{Lu}\p{L}+(?:(?:\s+(?:d[aeo]s?|e))?\s+\p{Lu}\p{L}+)+/u)?.[0] || '').trim();
+  const nome = nomeDaOutraPessoa(pergunta.replace(/maria padilha|padilha/gi, ', '));
   const hora = pergunta.match(/\b([01]?\d|2[0-3])\s?[:h]\s?([0-5]\d)\b/);
   try {
     const p = perfilNatal(nome, nascimento, hora ? `${hora[1]}:${hora[2]}` : null);
