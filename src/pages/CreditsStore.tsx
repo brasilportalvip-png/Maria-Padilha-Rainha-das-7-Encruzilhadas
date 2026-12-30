@@ -1,8 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { Coins, ShieldCheck, Check, RefreshCw } from 'lucide-react';
 import { CreditPlan } from '../types/spiritual';
 import SpecialTarotPlan from '../components/SpecialTarotPlan';
+import { guardarCompra } from '../lib/compra';
 
 function generateClientUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -15,8 +17,64 @@ export const CreditsStore: React.FC = () => {
   const { user, apiFetch, setUserCredits } = useApp();
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'error' | 'success' | 'info'; message: string } | null>(null);
   const paymentIdempotencyRef = useRef<Record<string, string>>({});
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const returnedOrder = searchParams.get('orderId');
+  const returnedStatus = searchParams.get('status');
+
+  // Voltou do Mercado Pago: confere o pedido até os créditos entrarem (o Pix pode levar alguns minutos).
+  useEffect(() => {
+    if (!returnedOrder) return;
+    let stop = false;
+    let timer: number | undefined;
+    let tries = 0;
+    setFeedback({ type: 'info', message: 'Conferindo seu pagamento no Mercado Pago...' });
+    const check = async () => {
+      try {
+        const res = await apiFetch('/api/create-payment', { method: 'POST', body: JSON.stringify({ action: 'check_order', orderId: returnedOrder }) });
+        const data = await res.json().catch(() => ({}));
+        if (stop) return;
+        if (res.ok && data.credited) {
+          setUserCredits(data.newCreditsBalance);
+          guardarCompra('');
+          setFeedback({ type: 'success', message: `Pagamento aprovado! Seus ${data.credits} créditos já estão na conta.` });
+          setSearchParams({}, { replace: true });
+          return;
+        }
+        if (res.status === 404 || res.status === 400) {
+          setFeedback({ type: 'error', message: data.error || 'Pedido não encontrado.' });
+          return;
+        }
+        if (['rejected', 'cancelled'].includes(data.providerStatus) || (returnedStatus === 'failure' && data.providerStatus !== 'in_process')) {
+          setFeedback({ type: 'error', message: 'O Mercado Pago não concluiu este pagamento. Nada foi cobrado aqui. Você pode tentar de novo com Pix ou outro cartão.' });
+          return;
+        }
+      } catch {
+        // sem internet por um instante: tenta de novo
+      }
+      if (stop) return;
+      if (++tries < 36) {
+        setFeedback({ type: 'info', message: 'Pagamento em confirmação. Assim que o Mercado Pago aprovar, os créditos entram sozinhos. Pode deixar esta página aberta.' });
+        timer = window.setTimeout(check, 5000);
+      } else {
+        setFeedback({ type: 'info', message: 'O Mercado Pago ainda não confirmou. Os créditos entram sozinhos quando confirmar. Se demorar, fale com o suporte.' });
+      }
+    };
+    void check();
+    return () => { stop = true; window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnedOrder]);
+
+  // Voltou pelo botão do navegador: a página fica guardada como estava, com o botão travado.
+  useEffect(() => {
+    const release = (e: PageTransitionEvent) => {
+      if (e.persisted) { setIsProcessing(false); setProcessingPlanId(null); }
+    };
+    window.addEventListener('pageshow', release);
+    return () => window.removeEventListener('pageshow', release);
+  }, []);
 
   const plans: CreditPlan[] = [
     {
@@ -32,7 +90,7 @@ export const CreditsStore: React.FC = () => {
       name: 'Plano Ouro',
       price: 100.00,
       credits: 65,
-      badge: 'MELHOR VALOR',
+      badge: 'RECOMENDADO',
       color: 'from-amber-950 to-amber-900',
     },
     {
@@ -40,7 +98,7 @@ export const CreditsStore: React.FC = () => {
       name: 'Plano Diamante',
       price: 150.00,
       credits: 110,
-      badge: 'RECOMENDADO',
+      badge: 'MELHOR VALOR',
       color: 'from-red-950 to-red-900',
     }
   ];
@@ -83,6 +141,7 @@ export const CreditsStore: React.FC = () => {
         throw new Error('Link de pagamento não foi retornado pelo Mercado Pago.');
       }
 
+      guardarCompra(String(data.orderId || ''));
       window.location.href = data.init_point;
     } catch (error: any) {
       setFeedback({
@@ -103,7 +162,7 @@ export const CreditsStore: React.FC = () => {
           Recarga
         </h2>
 
-        <p className="mx-auto mt-2 max-w-xl text-base text-gray-300 md:text-sm">
+        <p className="mx-auto mt-2 max-w-xl text-lg text-gray-200">
           Escolha um plano e finalize o pagamento no checkout oficial do Mercado Pago.
           Cada pergunta/consulta oracular consome 5 créditos.
         </p>
@@ -118,9 +177,12 @@ export const CreditsStore: React.FC = () => {
 
         {feedback && (
           <div
-            className={`mx-auto mt-4 max-w-md rounded-xl p-3 text-base ${
+            role="status"
+            className={`mx-auto mt-4 max-w-md rounded-xl p-3 text-lg ${
               feedback.type === 'error'
                 ? 'border border-red-800 bg-red-950/60 text-red-200'
+                : feedback.type === 'info'
+                ? 'border border-amber-700 bg-amber-950/60 text-amber-100'
                 : 'border border-green-800 bg-green-950/60 text-green-200'
             }`}
           >
@@ -137,18 +199,18 @@ export const CreditsStore: React.FC = () => {
             className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-800 bg-black/70 p-6 shadow-md transition-all hover:border-[#D4AF37]/60 hover:shadow-[0_0_25px_rgba(212,175,55,0.18)]"
           >
             {plan.badge && (
-              <span className="absolute right-4 top-3 rounded-full bg-gradient-to-r from-yellow-500 to-[#D4AF37] px-2.5 py-0.5 text-sm font-bold uppercase text-black shadow">
+              <span className="mb-3 self-start rounded-full bg-gradient-to-r from-yellow-500 to-[#D4AF37] px-2.5 py-0.5 text-base font-bold uppercase text-black shadow">
                 {plan.badge}
               </span>
             )}
 
             <div>
-              <h4 className="mb-1 font-serif text-lg font-bold text-white">
+              <h4 className="mb-1 font-serif text-2xl font-bold text-white">
                 {plan.name}
               </h4>
 
               <div className="my-4 flex items-baseline gap-1">
-                <span className="text-sm text-zinc-300">R$</span>
+                <span className="text-base text-zinc-300">R$</span>
                 <span className="text-4xl font-extrabold text-white">
                   {plan.price.toFixed(0)}
                 </span>
@@ -158,16 +220,16 @@ export const CreditsStore: React.FC = () => {
               <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-900/20 bg-red-950/20 px-3 py-3">
                 <Coins className="h-5 w-5 text-[#D4AF37]" />
                 <div>
-                  <span className="block text-sm font-bold text-[#D4AF37]">
+                  <span className="block text-base font-bold text-[#D4AF37]">
                     {plan.credits} créditos
                   </span>
-                  <span className="block text-sm text-zinc-300">
+                  <span className="block text-base text-zinc-300">
                     {Math.floor(plan.credits / 5)} consultas
                   </span>
                 </div>
               </div>
 
-              <ul className="space-y-2 border-t border-gray-900 pt-3 text-sm text-gray-300">
+              <ul className="space-y-2 border-t border-gray-900 pt-3 text-base text-gray-300">
                 <li className="flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-green-500" />
                   Conversa direta com Maria Padilha
@@ -216,7 +278,7 @@ export const CreditsStore: React.FC = () => {
           <h5 className="font-bold text-white">
             Checkout oficial Mercado Pago
           </h5>
-          <p className="mt-0.5 text-sm text-zinc-300">
+          <p className="mt-0.5 text-base text-zinc-300">
             O pagamento é feito no ambiente seguro do Mercado Pago.
             Assim que o pagamento é aprovado, os créditos entram na sua conta.
           </p>

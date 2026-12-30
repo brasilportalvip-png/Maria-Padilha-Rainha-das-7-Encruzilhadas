@@ -7,6 +7,8 @@ import { RecadosDela } from './components/RecadosDela.js';
 import { SpecialOrderReturn } from './components/SpecialTarotPlan.js';
 import { BarraDeBaixo, Topo } from './components/Topo.js';
 import { horaDeAcolher, temaDe } from './data/caminhos.js';
+import { cabecaDaPagina } from './lib/cabeca.js';
+import { compraEsperando, guardarCompra } from './lib/compra.js';
 import { Auth } from './pages/Auth.js';
 import { Chat } from './pages/Chat.js';
 import { Entrance } from './pages/Entrance.js';
@@ -52,7 +54,7 @@ function Rodape() {
 }
 
 function Site() {
-  const { user, pronto, visita, agradoAberto, abrirAgrado, fecharAgrado, setRascunho } = useApp();
+  const { user, pronto, visita, agradoAberto, abrirAgrado, fecharAgrado, setRascunho, apiFetch, setUserCredits } = useApp();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [respondendo, setRespondendo] = useState(false);
@@ -60,7 +62,19 @@ function Site() {
   // Na dor não se vende: quem falou de saúde, luto ou desespero não recebe oferta.
   const assunto = visita.pergunta ? (horaDeAcolher(visita.pergunta) ? 'saude' : temaDe(visita.pergunta)) : undefined;
 
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); cabecaDaPagina(pathname); }, [pathname]);
+  // Pix pago depois, sem voltar pelo Mercado Pago: confere em silêncio o pedido que ficou esperando.
+  useEffect(() => {
+    const orderId = compraEsperando();
+    if (!user?.uid || !orderId || pathname === '/credits') return;
+    apiFetch('/api/create-payment', { method: 'POST', body: JSON.stringify({ action: 'check_order', orderId }) })
+      .then(async (r) => {
+        const d = await r.json();
+        if (r.ok && d.credited) setUserCredits(d.newCreditsBalance);
+        if ((r.ok && (d.credited || ['rejected', 'cancelled'].includes(d.providerStatus))) || [400, 404].includes(r.status)) guardarCompra('');
+      })
+      .catch(() => undefined);
+  }, [user?.uid]);
   // Enquanto ela responde, nenhum recado aparece.
   useEffect(() => {
     const olho = new MutationObserver(() => setRespondendo(Boolean(document.querySelector('[data-testid=espera-dela]'))));

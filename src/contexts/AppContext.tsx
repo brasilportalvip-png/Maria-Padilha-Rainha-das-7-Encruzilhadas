@@ -52,6 +52,16 @@ interface AppContextType {
   deleteDiaryEntry: (id: string) => Promise<void>;
 }
 
+/** O recado do Firebase em português claro. */
+function erroDeAcesso(e: any): string {
+  const codigo = String(e?.code || '');
+  if (/invalid-credential|user-not-found|wrong-password/.test(codigo)) return 'E-mail ou senha incorretos.';
+  if (/invalid-email/.test(codigo)) return 'Confira o e-mail: ele não parece completo.';
+  if (/too-many-requests/.test(codigo)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+  if (/network-request-failed/.test(codigo)) return 'Sem conexão com a internet agora. Tente de novo.';
+  return codigo.startsWith('auth/') || !e?.message ? 'Não foi possível entrar agora. Tente de novo em instantes.' : e.message;
+}
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -226,10 +236,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await loadUserData(loggedUser.uid);
       return loggedUser;
     } catch (err: any) {
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        throw new Error('E-mail ou senha incorretos.');
-      }
-      throw new Error(err.message || 'Falha ao autenticar.');
+      throw new Error(erroDeAcesso(err));
     } finally {
       setIsAuthenticating(false);
     }
@@ -252,7 +259,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetPassword = async (email: string): Promise<void> => {
     if (!email) throw new Error('Por favor, informe seu e-mail cadastrado.');
-    await sendPasswordResetEmail(auth, email.trim());
+    await sendPasswordResetEmail(auth, email.trim()).catch((e) => { throw new Error(erroDeAcesso(e)); });
   };
 
   const setUserCredits = (credits: number) => {
