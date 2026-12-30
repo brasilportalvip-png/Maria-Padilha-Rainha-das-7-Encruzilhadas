@@ -11,6 +11,7 @@ import { MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta } from '../serverlib/pres
 import * as gemini from '../serverlib/services/geminiService.js';
 import { SERVER_PLANS } from '../api/create-payment.js';
 import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
+import { isCrisisMessage, perguntaSobreSuicidio } from '../serverlib/services/careService.js';
 import { chamadoDaPorta, continuacoes, esperaDe, horaDeAcolher, JOGOS, palavraDaPorta, saudacaoDela, temaDe, type Fala } from '../src/data/caminhos.js';
 import { falasDasLeituras } from '../src/data/falas.js';
 import { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from '../src/data/recados.js';
@@ -110,6 +111,26 @@ describe('A conversa com Maria Padilha', () => {
     expect(pedidos).toHaveLength(0);
     expect(horaDeAcolher('minha mãe morreu')).toBe(true);
     expect(escolherRecado({ vez: 0, nome: 'Ana', tema: 'saude' })).toBeNull();
+  });
+
+  it('o livro é ensinado também sobre quem tirou a própria vida; quem fala de si recebe cuidado', async () => {
+    const ensina = ['o que o livro ensina sobre os suicidas?', 'o que acontece com a alma de quem se suicida?', 'meu irmão se matou, onde ele está?', 'me ensine a prece por um suicida'];
+    for (const m of ensina) { expect(perguntaSobreSuicidio(m), m).toBe(true); expect(isCrisisMessage(m), m).toBe(false); expect(horaDeAcolher(m), m).toBe(true); }
+    for (const m of ['suicídio', 'penso em suicídio', 'quero me matar', 'se eu me matar o que acontece com a minha alma?', 'o livro ensina o jeito de se matar?', 'tenho vontade de suicídio, o que a doutrina diz?', 'estou cansada, o que acontece com a alma de quem se suicida?']) { expect(isCrisisMessage(m), m).toBe(true); expect(perguntaSobreSuicidio(m), m).toBe(false); }
+    const p = await pessoa();
+    const antes = pedidos.length;
+    const r = await p.pedir({ message: ensina[0], idempotencyKey: 'tema_0001' });
+    expect(r.dados.reply).toContain('188');
+    expect(pedidos).toHaveLength(antes + 1);
+    expect(pedidos[antes].systemInstruction).toContain('sem sermão nem tom de igreja');
+    expect(pedidos[antes].systemInstruction).toContain('Não diga como a pessoa morreu');
+    expect(pedidos[antes].systemInstruction).not.toContain('Se um jogo ajudar');
+    const q = await pessoa();
+    await q.pedir({ message: 'quero morrer', idempotencyKey: 'tema_0002' });
+    const s = await q.pedir({ message: ensina[0], idempotencyKey: 'tema_0003' });
+    expect(s.dados.creditsCost).toBe(0);
+    expect(pedidos).toHaveLength(antes + 1);
+    expect(await q.saldo()).toBe(20);
   });
 
   it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {
