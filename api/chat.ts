@@ -2,9 +2,9 @@ import type { Request, Response } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../serverlib/middleware/auth.js';
 import { ChatMessageSchema } from '../serverlib/validation/schemas.js';
 import { firestore } from '../serverlib/_firebaseAdmin.js';
-import { palavraDela } from '../serverlib/palavra.js';
+import { dorRecente, palavraDela } from '../serverlib/palavra.js';
 import { checkRateLimit } from '../serverlib/services/rateLimiter.js';
-import { careReply, isCrisisMessage } from '../serverlib/services/careService.js';
+import { careReply, isCrisisMessage, perguntaSobreSuicidio } from '../serverlib/services/careService.js';
 import { debitCredits, refundCredits } from '../serverlib/services/creditService.js';
 import { acquireOperation, completeOperation, failOperation, type OracleOperationRecord } from '../serverlib/services/operationService.js';
 import { logger } from '../serverlib/services/logger.js';
@@ -80,7 +80,7 @@ export default async function handler(req: Request, res: Response) {
   };
 
   // Sofrimento grave não vira consulta nem cobrança: a resposta é de cuidado e não gasta créditos.
-  if (isCrisisMessage(message)) {
+  if (isCrisisMessage(message) || (perguntaSobreSuicidio(message) && (await dorRecente(user.uid)))) {
     const reply = careReply(message);
     await guardar({ interpretationHtml: reply }).catch((e) => logger.warn('Conversa de cuidado não foi guardada', { error: String(e) }));
     return res.status(200).json({ reply, creditsCost: 0, newCreditsBalance: user.credits, messageType: 'CONVERSATION' });
