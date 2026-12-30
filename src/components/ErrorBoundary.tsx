@@ -44,13 +44,13 @@ export class ErrorBoundary extends Component<Props, State> {
               Oscilação no Portal Espiritual
             </h2>
 
-            <p className="text-xs text-gray-300 mb-6 leading-relaxed">
+            <p className="text-[15px] text-gray-300 mb-6 leading-relaxed">
               Ocorreu uma instabilidade temporária na interface. Seus créditos e histórico de leituras permanecem em segurança.
             </p>
 
             <button
               onClick={this.handleReset}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-800 to-red-650 py-3 text-xs font-bold uppercase tracking-wider text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-lg"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-800 to-red-650 py-3 text-[15px] font-bold uppercase tracking-wider text-white hover:from-red-700 hover:to-red-600 transition-all cursor-pointer shadow-lg"
             >
               <RefreshCw className="w-4 h-4 animate-spin-slow" />
               Recarregar o Portal

@@ -3,6 +3,7 @@ import { requireAuth, type AuthenticatedRequest } from '../serverlib/middleware/
 import { DeleteAccountSchema } from '../serverlib/validation/schemas.js';
 import { firestore, adminAuth } from '../serverlib/_firebaseAdmin.js';
 import { logger } from '../serverlib/services/logger.js';
+import { SPECIAL_ORDERS } from '../serverlib/services/specialPlanService.js';
 import { clearRateLimitForUid } from '../serverlib/services/rateLimiter.js';
 
 export default async function handler(req: Request, res: Response) {
@@ -39,6 +40,12 @@ export default async function handler(req: Request, res: Response) {
           createdAt: o.createdAt,
         };
       });
+
+      const specialSnap = await firestore.collection(SPECIAL_ORDERS).where('uid', '==', user.uid).get();
+      for (const d of specialSnap.docs) {
+        const o = d.data();
+        orders.push({ orderId: o.orderId, planName: o.planName, expectedAmount: o.expectedAmount, currency: o.currency, status: o.status, createdAt: o.createdAt });
+      }
 
       let spiritualProfile = null;
       try {
@@ -136,7 +143,8 @@ export default async function handler(req: Request, res: Response) {
       // 4. True anonymization of tax/financial records (Art. 16, I e II da LGPD):
       // Retain financial ledger entries strictly for tax compliance, but detach the user UID and PII irreversibly.
       const paymentDocs = await firestore.collection('payment_orders').where('uid', '==', user.uid).get();
-      for (const p of paymentDocs.docs) {
+      const specialDocs = await firestore.collection(SPECIAL_ORDERS).where('uid', '==', user.uid).get();
+      for (const p of [...paymentDocs.docs, ...specialDocs.docs]) {
         await p.ref.set({
           uid: '[TITULAR_EXCLUIDO_LGPD]',
           userEmail: '[anonimizado@lgpd.invalid]',

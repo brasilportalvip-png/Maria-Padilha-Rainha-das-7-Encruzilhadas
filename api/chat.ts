@@ -98,6 +98,11 @@ export default async function handler(req: Request, res: Response) {
   // Uma chave por consulta: a mesma chave devolve a mesma resposta, sem cobrar nem jogar de novo.
   const op = await acquireOperation(user.uid, chave, 'chat');
   if (op.status === 'completed') return res.status(200).json({ ...op.operation.resultPayload, newCreditsBalance: user.credits, isCached: true });
+  if (op.status === 'failed' && op.operation.ledgerId) {
+    // A devolução pode ter falhado naquela hora: ela é refeita aqui, e só entra uma vez.
+    const volta = await refundCredits({ uid: user.uid, amount: ORACLE_QUESTION_COST, referenceId: op.operation.ledgerId, reason: 'A resposta não pôde ser concluída.' }).catch(() => null);
+    if (volta) user.credits = (await firestore.collection('users').doc(user.uid).get()).data()?.credits ?? user.credits;
+  }
   if (op.status === 'failed') return res.status(409).json({ error: 'Esta tentativa foi encerrada. Envie a pergunta de novo.', code: 'OPERATION_PREVIOUSLY_FAILED', newCreditsBalance: user.credits });
   if (op.status === 'processing') {
     const saldo = await devolverConsultaPerdida(user.uid, chave, op.operation).catch(() => null);
