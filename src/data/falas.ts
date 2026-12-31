@@ -15,3 +15,6 @@ export function falasDasLeituras(leituras: Array<Partial<OracleReadingRecord>>):
     ]);
 }
 
+
+/** Pergunta e resposta têm a mesma chave: são excluídas juntas. */
+export const chaveDaConversa = (f: Fala) => f.id.replace(/^p_/, '');
