@@ -166,7 +166,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, oferta: ofertaDoSite(momento), inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, modo, ebos: mesa.ebos, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, oferta: ofertaDoSite(momento), inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
