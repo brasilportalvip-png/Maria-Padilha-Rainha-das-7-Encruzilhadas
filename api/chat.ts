@@ -82,8 +82,8 @@ export default async function handler(req: Request, res: Response) {
   // Sofrimento grave não vira consulta nem cobrança: a resposta é de cuidado e não gasta créditos.
   if (isCrisisMessage(message) || (perguntaSobreSuicidio(message) && (await dorRecente(user.uid)))) {
     const reply = careReply(message);
-    await guardar({ interpretationHtml: reply }).catch((e) => logger.warn('Conversa de cuidado não foi guardada', { error: String(e) }));
-    return res.status(200).json({ reply, creditsCost: 0, newCreditsBalance: user.credits, messageType: 'CONVERSATION' });
+    const guardada = await guardar({ interpretationHtml: reply }).catch((e) => { logger.warn('Conversa de cuidado não foi guardada', { error: String(e) }); return null; });
+    return res.status(200).json({ reply, creditsCost: 0, newCreditsBalance: user.credits, messageType: 'CONVERSATION', ...(guardada ? { readingId: guardada.readingId } : {}) });
   }
 
   const messageType = classifyChatMessageType(message, history?.length || 0);

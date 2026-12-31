@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import chatHandler, { classifyChatMessageType } from '../api/chat.js';
+import accountHandler from '../api/account.js';
 import ragHandler from '../api/rag.js';
 import { firestore } from '../serverlib/_firebaseAdmin.js';
 import { abrirMesa, pediuJogo } from '../serverlib/leitura.js';
@@ -13,7 +14,7 @@ import { SERVER_PLANS } from '../api/create-payment.js';
 import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
 import { isCrisisMessage, perguntaSobreSuicidio } from '../serverlib/services/careService.js';
 import { chamadoDaPorta, continuacoes, esperaDe, horaDeAcolher, JOGOS, palavraDaPorta, saudacaoDela, temaDe, type Fala } from '../src/data/caminhos.js';
-import { falasDasLeituras } from '../src/data/falas.js';
+import { chaveDaConversa, falasDasLeituras } from '../src/data/falas.js';
 import { AGRADO_AVISO, AGRADOS, agradosPara, escolherRecado, proximoRecado, RECADOS } from '../src/data/recados.js';
 import { LIVRO } from '../src/data/livro.js';
 
@@ -131,6 +132,42 @@ describe('A conversa com Maria Padilha', () => {
     expect(s.dados.creditsCost).toBe(0);
     expect(pedidos).toHaveLength(antes + 1);
     expect(await q.saldo()).toBe(20);
+  });
+
+  it('pede o odù pelo número: ensina, com os ebós do livro, sem abrir jogo', () => {
+    for (const q of ['odu 7 o que diz e ebos para positivo', 'me fala do odu número 7', '7º odu', 'sete búzios abertos, o que quer dizer?']) {
+      const m = abrirMesa(q, natal, FUSO);
+      expect(m.pecas, q).toEqual([]);
+      expect(m.raw, q).toBeUndefined();
+      expect(m.rotulo.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q).toBe('Odi');
+      expect(m.regra, q).toContain('Nenhum jogo foi feito');
+      expect(m.regra, q).toContain('na ordem de chegada de Ifá, o 7º é');
+    }
+    expect(abrirMesa('odu 7 de ifá, o que ele ensina?', natal, FUSO).rotulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).toBe('Obara Meji');
+    expect(abrirMesa('me fala de um odu', natal, FUSO).regra).not.toContain('pelo número');
+    for (const q of ['qual ebó para dinheiro?', 'o que o livro diz de ebó para amor', 'quais os odus?']) expect(pediuJogo(q), q).toBe(false);
+    for (const q of ['jogue os búzios e me diga o ebó', 'tire as cartas para mim', 'qual o meu odu?']) expect(pediuJogo(q), q).toBe(true);
+  });
+
+  it('a pessoa exclui uma conversa ou todas; as de outra pessoa ficam, e os créditos não mudam', async () => {
+    const p = await pessoa(); const outra = await pessoa();
+    const ids: string[] = [];
+    for (const [q, k] of [['ele volta para mim?', 'conv_0001'], ['vou conseguir o emprego?', 'conv_0002']]) ids.push((await p.pedir({ message: q, idempotencyKey: k })).dados.readingId);
+    const dela = (await outra.pedir({ message: 'ela me ama?', idempotencyKey: 'conv_dela' })).dados.readingId;
+    const cuidado = (await p.pedir({ message: 'quero morrer', idempotencyKey: 'conv_dor1' })).dados.readingId;
+    expect(cuidado).toBeTruthy();
+    const existe = async (id: string) => (await firestore.collection('readings').doc(id).get()).exists;
+    const excluir = (quais: unknown) => p.pedir({ ids: quais }, accountHandler, 'POST', { action: 'delete_conversations' });
+    const saldo = await p.saldo();
+    expect((await excluir([ids[0], cuidado])).dados.success).toBe(true);
+    expect([await existe(ids[0]), await existe(cuidado), await existe(ids[1])]).toEqual([false, false, true]);
+    expect(JSON.stringify((await firestore.collection('oracle_operations').doc(`${p.uid}_conv_0001`).get()).data())).not.toContain('Leitura de ensaio');
+    expect((await excluir([ids[1], dela])).status).toBe(404);
+    expect([await existe(ids[1]), await existe(dela)]).toEqual([true, true]);
+    for (const x of [[], 'a', ['a/b'], ['..']]) expect((await excluir(x)).status, JSON.stringify(x)).toBe(400);
+    expect(await p.saldo()).toBe(saldo);
+    expect(chaveDaConversa({ id: `p_${ids[1]}` } as Fala)).toBe(ids[1]);
+    expect(saudacaoDela({ nome: 'flavio' }, [])).toContain('Flavio');
   });
 
   it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {

@@ -4,7 +4,7 @@ import { DeleteAccountSchema } from '../serverlib/validation/schemas.js';
 import { firestore, adminAuth } from '../serverlib/_firebaseAdmin.js';
 import { logger } from '../serverlib/services/logger.js';
 import { SPECIAL_ORDERS } from '../serverlib/services/specialPlanService.js';
-import { clearRateLimitForUid } from '../serverlib/services/rateLimiter.js';
+import { checkRateLimit, clearRateLimitForUid } from '../serverlib/services/rateLimiter.js';
 
 export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -80,6 +80,21 @@ export default async function handler(req: Request, res: Response) {
         paymentOrders: orders,
         exportedAt: new Date().toISOString(),
       });
+    }
+
+    // Exclui as conversas escolhidas, só as da própria pessoa. Créditos e compras não mudam.
+    if (action === 'delete_conversations' && req.method === 'POST') {
+      const ids = Array.isArray(req.body?.ids) ? [...new Set<string>(req.body.ids.map(String))] : [];
+      if (!ids.length || ids.length > 100 || ids.some((id) => !/^(?!\.{1,2}$|__.*__$)[^/]{1,200}$/.test(id))) return res.status(400).json({ error: 'Escolha quais conversas excluir.' });
+      const limite = await checkRateLimit(`delete_conversations_${user.uid}`, 40, 60_000);
+      if (!limite.allowed) return res.status(429).json({ error: 'Muitos pedidos de uma vez. Aguarde um minuto.' });
+      const docs = await Promise.all(ids.map((id) => firestore.collection('readings').doc(id).get()));
+      if (docs.some((d: any) => d.exists && d.data()?.uid !== user.uid)) return res.status(404).json({ error: 'Conversa não encontrada.' });
+      // A cópia guardada para não cobrar duas vezes também perde a resposta; fica só a marca de que a consulta foi feita.
+      const operacoes = await firestore.collection('oracle_operations').where('uid', '==', user.uid).get();
+      await Promise.all(operacoes.docs.filter((d: any) => ids.includes(d.data()?.readingId)).map((d: any) => firestore.collection('oracle_operations').doc(d.id).update({ resultPayload: {}, rawOracleResult: null })));
+      await Promise.all(ids.map((id) => firestore.collection('readings').doc(id).delete()));
+      return res.status(200).json({ success: true, deleted: ids.length });
     }
 
     if (action === 'delete_account' && req.method === 'POST') {

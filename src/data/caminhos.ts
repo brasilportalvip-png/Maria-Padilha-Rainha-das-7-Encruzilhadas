@@ -100,7 +100,8 @@ const DE_VOLTA: Record<Tema, string> = {
 };
 
 const horaDo = (agora: Date) => (agora.getHours() < 5 ? 'Boa madrugada' : agora.getHours() < 12 ? 'Bom dia' : agora.getHours() < 18 ? 'Boa tarde' : 'Boa noite');
-const primeiroNome = (nome?: string) => (nome || '').trim().split(/\s+/)[0] || '';
+/** "flavio costa" no cadastro vira "Flavio" na fala dela. */
+export const primeiroNome = (nome?: string) => { const n = (nome || '').trim().split(/\s+/)[0] || ''; return n === n.toLowerCase() || n === n.toUpperCase() ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n; };
 const faz = (dias: number) => (dias <= 0 ? 'Hoje mesmo' : dias === 1 ? 'Ontem' : dias < 30 ? `Faz ${dias} dias que` : dias < 60 ? 'Faz um mês que' : `Faz ${Math.floor(dias / 30)} meses que`);
 const encurta = (t: string, n = 110) => { const l = t.replace(/\s+/g, ' ').trim(); return l.length <= n ? l : `${l.slice(0, n).replace(/\s+\S*$/, '')}…`; };
 const diaCivil = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 864e5);

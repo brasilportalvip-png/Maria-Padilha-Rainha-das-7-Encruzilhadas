@@ -6,7 +6,7 @@ import { JanelaAgrado } from './components/JanelaAgrado.js';
 import { RecadosDela } from './components/RecadosDela.js';
 import { SpecialOrderReturn } from './components/SpecialTarotPlan.js';
 import { BarraDeBaixo, Topo } from './components/Topo.js';
-import { horaDeAcolher, temaDe } from './data/caminhos.js';
+import { horaDeAcolher, primeiroNome, temaDe } from './data/caminhos.js';
 import { cabecaDaPagina } from './lib/cabeca.js';
 import { compraEsperando, guardarCompra } from './lib/compra.js';
 import { Auth } from './pages/Auth.js';
@@ -58,7 +58,7 @@ function Site() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [respondendo, setRespondendo] = useState(false);
-  const nome = (user?.fullName || '').split(' ')[0];
+  const nome = primeiroNome(user?.fullName);
   // Na dor não se vende: quem falou de saúde, luto ou desespero não recebe oferta.
   const assunto = visita.pergunta ? (horaDeAcolher(visita.pergunta) ? 'saude' : temaDe(visita.pergunta)) : undefined;
 

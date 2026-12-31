@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import type { UserProfile, DiaryEntry } from '../types/spiritual.js';
 import type { PerfilNatal } from '../../serverlib/pessoa.js';
 import type { Fala } from '../data/caminhos.js';
-import { falasDasLeituras } from '../data/falas.js';
+import { chaveDaConversa, falasDasLeituras } from '../data/falas.js';
 import { auth, db } from '../firebase/firebase.js';
 import {
   signInWithEmailAndPassword,
@@ -19,7 +19,10 @@ interface AppContextType {
   /** Tudo que a pessoa perguntou e ouviu, na ordem. */
   falas: Fala[];
   falasProntas: boolean;
-  juntarFalas: (novas: Fala[]) => void;
+  /** Exclui do banco e da tela as conversas escolhidas (pergunta e resposta juntas). */
+  excluirConversas: (chaves: string[]) => Promise<void>;
+  /** `sai` tira a pergunta provisória quando ela volta com o número da conversa guardada. */
+  juntarFalas: (novas: Fala[], sai?: string) => void;
   /** A conta do nascimento; indefinida enquanto é feita, nula quando falta a data. */
   natal: PerfilNatal | null | undefined;
   /** Respostas que chegaram nesta visita: os recados falam do assunto da última. */
@@ -73,7 +76,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [visita, setVisita] = useState<AppContextType['visita']>({ quantas: 0 });
   const [agradoAberto, setAgradoAberto] = useState(false);
   const [rascunho, setRascunho] = useState('');
-  const juntarFalas = useCallback((novas: Fala[]) => setFalas((antes) => [...antes.filter((f) => !novas.some((n) => n.id === f.id)), ...novas]), []);
+  const juntarFalas = useCallback((novas: Fala[], sai?: string) => setFalas((antes) => [...antes.filter((f) => f.id !== sai && !novas.some((n) => n.id === f.id)), ...novas]), []);
   const contarResposta = useCallback((ultima: string, pergunta: string) => setVisita((v) => ({ quantas: v.quantas + 1, ultima, pergunta })), []);
   const abrirAgrado = useCallback(() => setAgradoAberto(true), []);
   const fecharAgrado = useCallback(() => setAgradoAberto(false), []);
@@ -115,6 +118,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return fetch(url, { ...options, headers });
   }, [getAuthToken]);
+
+  const excluirConversas = useCallback(async (chaves: string[]) => {
+    for (let i = 0; i < chaves.length; i += 100) {
+      const parte = chaves.slice(i, i + 100);
+      const res = await apiFetch('/api/account?action=delete_conversations', { method: 'POST', body: JSON.stringify({ ids: parte }) });
+      const dados: any = await res.json().catch(() => ({}));
+      if (!res.ok || !dados.success) throw new Error(dados.error || 'Não foi possível excluir agora. Tente de novo.');
+      setFalas((antes) => antes.filter((f) => !parte.includes(chaveDaConversa(f))));
+    }
+  }, [apiFetch]);
 
   // Load user data on startup strictly via Firebase Auth
   useEffect(() => {
@@ -308,6 +321,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pronto,
         falas,
         falasProntas,
+        excluirConversas,
         juntarFalas,
         natal,
         visita,
