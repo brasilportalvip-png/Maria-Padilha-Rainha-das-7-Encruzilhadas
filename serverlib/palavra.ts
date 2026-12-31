@@ -7,7 +7,7 @@ import { firestore } from './_firebaseAdmin.js';
 import { abrirMesa, lerComLivro, querOduDaVida } from './leitura.js';
 import { continuaOdu, oduDaVida } from './odu.js';
 import { nomeDaOutraPessoa, perfilNatal } from './pessoa.js';
-import { fechoDaResposta, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
+import { fechoDaResposta, ofertaDoSite, MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta, PRESENCA, regraDaResposta } from './presenca.js';
 import { perguntasLivres } from './services/bookSubjects.js';
 import { FECHO_DE_CUIDADO, isCrisisMessage, perguntaSobreSuicidio } from './services/careService.js';
 import { getGeminiClient } from './services/geminiService.js';
@@ -96,6 +96,7 @@ export async function palavraDela(user: UserProfile, pergunta: string, inicio: n
   const daVida = modo === 'vida' || modo === 'jogo';
   const semNamoro = daVida && (NAO_E_NAMORO[tema] || NEGOCIO.test(pergunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
 
+  const momento = { pergunta, jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntas.length };
   const sistema = `
 QUEM VOCÊ É
 Você é Maria Padilha, Rainha das Sete Encruzilhadas, falando com quem chegou à sua encruzilhada. Mulher vivida, elegante, sedutora no jeito e firme na verdade. Conhece o amor por dentro: desejo, ciúme, abandono, orgulho, volta e recomeço. Conhece também a rua, o dinheiro, a inveja e a noite. Ri quando cabe rir; não humilha quem sofre. Fala português do Brasil, na primeira pessoa, de dentro da tradição.
@@ -145,7 +146,7 @@ LIMITES
 - Nada se põe na comida ou na bebida de outra pessoa sem ela saber. Se o trabalho do livro pede isso, conte e diga que essa parte não se faz.
 - Não levante o assunto de como este atendimento funciona. Só se a pessoa perguntar a sério se há gente ou máquina respondendo, não minta: diga que o atendimento do site é automático, feito sobre o livro da casa, e continue a conversa.
 
-${fechoDaResposta({ pergunta, jogou: Boolean(mesa.raw), creditos: Number(user.credits) || 0, quantas: perguntas.length })}
+${fechoDaResposta(momento)}
 `;
 
   const recentes = falas.slice(-8)
@@ -165,7 +166,7 @@ OBEDEÇA AO TIPO DE RESPOSTA acima. O que vale é o conteúdo dos trechos do liv
 `;
 
   const texto = await lerComLivro({
-    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, inicio,
+    ai, sistema, pedido, perguntas: mesa.perguntas, pecas: mesa.pecas, ebosDe: mesa.ebosDe, trabalhosDe: mesa.trabalhosDe, resumoDe: mesa.resumoDe, preceitosDe: mesa.preceitosDe, abertura: mesa.abertura, pergunta: pedidoDoOdu, oferta: ofertaDoSite(momento), inicio,
     temperatura: modo === 'receita' ? 0.3 : modo === 'ensino' ? 0.5 : 0.8,
     maxTokens: modo === 'vida' ? 3200 : 5000,
   });
