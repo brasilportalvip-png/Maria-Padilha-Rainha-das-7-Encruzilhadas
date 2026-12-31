@@ -9,6 +9,7 @@ import { abrirMesa, pediuJogo } from '../serverlib/leitura.js';
 import { dadosDaOutraPessoa } from '../serverlib/palavra.js';
 import { perfilNatal } from '../serverlib/pessoa.js';
 import { MAPA_DA_CASA, memoriaDaPessoa, modoDaResposta } from '../serverlib/presenca.js';
+import { eboPeloNumero, ebosPedidos } from '../serverlib/services/bookSubjects.js';
 import * as gemini from '../serverlib/services/geminiService.js';
 import { SERVER_PLANS } from '../api/create-payment.js';
 import { comBarras, diaEscrito } from '../src/components/PrimeiraPalavra.js';
@@ -168,6 +169,26 @@ describe('A conversa com Maria Padilha', () => {
     expect(await p.saldo()).toBe(saldo);
     expect(chaveDaConversa({ id: `p_${ids[1]}` } as Fala)).toBe(ids[1]);
     expect(saudacaoDela({ nome: 'flavio' }, [])).toContain('Flavio');
+  });
+
+  it('ebó pedido pelo número abre aquele ebó, sem jogo', () => {
+    expect(ebosPedidos('ebó 268')).toEqual([268]);
+    expect(ebosPedidos('me ensina os ebós 256, 268 e 271')).toEqual([256, 268, 271]);
+    for (const q of ['e o 268?', '268', 'me ensina o 268']) expect(ebosPedidos(q)).toEqual([268]);
+    for (const q of ['tenho 268 reais, compro?', 'nasci em 78, e agora?']) expect(ebosPedidos(q)).toEqual([]);
+    expect(ebosPedidos('como faz o ebó número 280 passo a passo?')).toEqual([280]);
+    for (const q of ['ebó de 7 dias', 'ebó 7 velas', 'ebó com 2 pombos', 'ebó 700', 'qual ebó para dinheiro?']) expect(ebosPedidos(q)).toEqual([]);
+    for (const [n, odu] of [[2, 1], [45, 2], [77, 2], [78, 3], [281, 7], [282, 8], [666, 16]]) {
+      const s = eboPeloNumero(n).wholeSection!;
+      expect(s.chapter.test(`${odu}º Odu: x`)).toBe(true);
+      expect(s.keep!.test(`Nº — Para quê | O que se faz\n${n} — sorte | um galo`)).toBe(true);
+      expect(!s.keep!.test(`${n}0 — sorte | um galo\n1${n} — outra`)).toBe(true);
+    }
+    expect(eboPeloNumero(1).wholeSection!.start.test('Ebó 1: para adquirir sabedoria')).toBe(true);
+    const m = abrirMesa('ebó 268 passo a passo', natal, FUSO);
+    expect(m.pecas).toEqual([]);
+    expect(m.regra).toContain('268 (odù Odi Meji)');
+    expect(m.regra).toContain('Nenhum jogo foi feito');
   });
 
   it('cumprimento e dúvida de conta são de graça; cumprimento com pergunta é consulta', async () => {
